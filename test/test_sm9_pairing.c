@@ -1,6 +1,7 @@
 #include "relic.h"
 #include "sm9.h"
 
+// 测试sm9的配对运算是否符合标准输入输出
 void test_sm9_pairing(){
     ep_t g1;
     ep2_t Ppub;
