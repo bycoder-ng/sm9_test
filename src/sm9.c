@@ -1348,38 +1348,7 @@ void fp12_back_cyc_sim_t(fp12_t c[], fp12_t a[], int n) {
 	}
 }
 
-static void fp12_pow(fp12_t r, const fp12_t a, const sm9_bn_t k)
-{
-	char kbits[257];
-	fp12_t t;
-	int lowest_bit_index;
-	int i;
-
-	fp12_null(t);
-	fp12_new(t);
-
-	// assert(sm9_bn_cmp(k, SM9_P_MINUS_ONE) < 0);
-	fp12_set_dig(t, 0);
-	
-	lowest_bit_index = bn_to_bits(k, kbits);
-	fp12_set_dig(t, 1);
-	for (i = lowest_bit_index; i < 256; i++) {
-	// for (i = 0; i < 256; i++) {
-		fp12_sqr_t(t, t);
-		// 测试fp12_sqr的性能影响
-		// fp12_sqr(t,t);
-		if (kbits[i] == '1') {
-			fp12_mul_t(t, t, a);
-			// 测试fp12_mul的性能影响
-			// fp12_mul(t, t, a);
-		}
-	}
-	fp12_copy(r, t);
-
-	fp12_free(t);
-}
-
-static void fp12_pow_t(fp12_t c, fp12_t a, bn_t b) {
+static void fp12_pow(fp12_t c, fp12_t a, bn_t b) {
 	fp12_t t;
 
 	if (bn_is_zero(b)) {
@@ -2119,96 +2088,6 @@ void sm9_eval_g_tangent(fp12_t num, fp12_t den, ep2_t P, ep_t Q){
 	bn_free(three);
 }
 
-static void sm9_final_exponent_hard_part(fp12_t r, const fp12_t f)
-{
-	// a2 = 0xd8000000019062ed0000b98b0cb27659
-	// a3 = 0x2400000000215d941
-	const sm9_bn_t a2 = {0xcb27659, 0x0000b98b, 0x019062ed, 0xd8000000, 0, 0, 0, 0};
-	const sm9_bn_t a3 = {0x215d941, 0x40000000, 0x2, 0, 0, 0, 0, 0};
-	const sm9_bn_t nine = {9,0,0,0,0,0,0,0};
-
-	fp12_t t0, t1, t2, t3;
-
-	fp12_null(t0);
-	fp12_null(t1);
-	fp12_null(t2);
-	fp12_null(t3);
-
-	fp12_new(t0);
-	fp12_new(t1);
-	fp12_new(t2);
-	fp12_new(t3);
-
-
-	fp12_pow(t0, f, a3);
-
-	fp12_inv_t(t0, t0);
-	// PERFORMANCE_TEST("fp12_inv_t(t0, t0)",fp12_inv_t(t0, t0),1000);
-	fp12_frobenius(t1, t0);
-	//PERFORMANCE_TEST_NEW("fp12_frobenius(t1, t0)",fp12_frobenius(t1, t0));
-	fp12_mul_t(t1, t0, t1);
-
-	fp12_mul_t(t0, t0, t1);
-	fp12_frobenius(t2, f);
-	//PERFORMANCE_TEST_NEW("fp12_frobenius(t2, f)",fp12_frobenius2(t2, f));
-	fp12_mul_t(t3, t2, f);
-	fp12_pow(t3, t3, nine);
-
-
-	fp12_mul_t(t0, t0, t3);
-	fp12_sqr_t(t3, f);
-	fp12_sqr_t(t3, t3);
-	fp12_mul_t(t0, t0, t3);
-	fp12_sqr_t(t2, t2);
-	fp12_mul_t(t2, t2, t1);
-	fp12_frobenius2(t1, f);
-	//PERFORMANCE_TEST_NEW("fp12_frobenius2(t1, f)",fp12_frobenius2(t1, f));
-	fp12_mul_t(t1, t1, t2);
-
-	fp12_pow(t2, t1, a2);
-	// fp12_pow正确性测试
-	// printf("fp12_pow(t2, t1, a2)\n");
-	// fp12_print(t2);
-	// fp12_pow性能测试
-	// PERFORMANCE_TEST_NEW("fp12_pow(t2, t1, a2)",fp12_pow(t2, t1, a2));
-#if 0
-	char a2_str[] = "11011000000000000000000000000000000000011001000001100010111011010000000000000000101110011000101100001100101100100111011001011001";
-	uint64_t a2_t[] = {0x0000b98bcb27659, 0xd8000000019062ed};
-	bn_t tmp;
-	bn_null(tmp);
-	bn_new(tmp);
-	bn_read_str(tmp, a2_str, 128, 2);
-
-	bn_print(tmp);
-
-	fp12_exp(r,t1,tmp);
-	// printf("fp12_exp\n");
-	// fp12_print(r);
-
-	fp12_exp_dig(r,t1,a2_t);
-	// printf("fp12_exp_dig\n");
-	// fp12_print(r);
-
-	// PERFORMANCE_TEST_NEW("fp12_exp(r,r,tmp)",fp12_exp(r,r,tmp));
-	// PERFORMANCE_TEST_NEW("fp12_exp_dig(r,t1,a2_t)",fp12_exp_dig(r,t1,a2));
-
-	bn_free(tmp);
-#endif
-	fp12_mul_t(t0, t2, t0);
-	fp12_frobenius3(t1, f);
-	
-	//PERFORMANCE_TEST_NEW("\nfp12_frobenius3\n",fp12_frobenius3(t1, f));
-
-	fp12_mul_t(t1, t1, t0);
-
-	fp12_copy(r, t1);
-
-	fp12_free(t0);
-	fp12_free(t1);
-	fp12_free(t2);
-	fp12_free(t3);
-}
-
 static void sm9_final_exponent_hard_parter(fp12_t r, const fp12_t f)
 {
 
@@ -2244,9 +2123,9 @@ static void sm9_final_exponent_hard_parter(fp12_t r, const fp12_t f)
 	fp12_new(t2);
 	fp12_new(t3);
 
-	fp12_pow_t(t0, f, a3_t);
+	fp12_pow(t0, f, a3_t);
 
-	//PERFORMANCE_TEST_NEW("fp12_pow_t(t0, f, a3_t)",fp12_pow_t(t0, f, a3_t));
+	//PERFORMANCE_TEST_NEW("fp12_pow(t0, f, a3_t)",fp12_pow(t0, f, a3_t));
 
 	fp12_inv_t(t0, t0);
 
@@ -2261,7 +2140,7 @@ static void sm9_final_exponent_hard_parter(fp12_t r, const fp12_t f)
 	//fp12_frobenius(t2, f);
 	
 	fp12_mul_t(t3, t2, f);
-	fp12_pow_t(t3, t3, nine_t);
+	fp12_pow(t3, t3, nine_t);
 
 
 	fp12_mul_t(t0, t0, t3);
@@ -2277,7 +2156,7 @@ static void sm9_final_exponent_hard_parter(fp12_t r, const fp12_t f)
 
 	fp12_mul_t(t1, t1, t2);
 
-	fp12_pow_t(t2, t1, a2_t);
+	fp12_pow(t2, t1, a2_t);
 
 
 	bn_free(tmp);
@@ -2333,9 +2212,9 @@ static void sm9_final_exponent_hard_part_t(fp12_t r, const fp12_t f)
 	fp12_new(t2);
 	fp12_new(t3);
 
-	fp12_pow_t(t0, f, a3_t);
+	fp12_pow(t0, f, a3_t);
 
-	//PERFORMANCE_TEST_NEW("fp12_pow_t(t0, f, a3_t)",fp12_pow_t(t0, f, a3_t));
+	//PERFORMANCE_TEST_NEW("fp12_pow(t0, f, a3_t)",fp12_pow(t0, f, a3_t));
 
 	fp12_inv_t(t0, t0);
 
@@ -2350,7 +2229,7 @@ static void sm9_final_exponent_hard_part_t(fp12_t r, const fp12_t f)
 	fp12_frobenius(t2, f);
 	
 	fp12_mul_t(t3, t2, f);
-	fp12_pow_t(t3, t3, nine_t);
+	fp12_pow(t3, t3, nine_t);
 
 
 	fp12_mul_t(t0, t0, t3);
@@ -2366,12 +2245,7 @@ static void sm9_final_exponent_hard_part_t(fp12_t r, const fp12_t f)
 
 	fp12_mul_t(t1, t1, t2);
 
-	fp12_pow_t(t2, t1, a2_t);
-	// fp12_pow正确性测试
-	// printf("fp12_pow(t2, t1, a2)\n");
-	// fp12_print(t2);
-	// fp12_pow性能测试
-	// PERFORMANCE_TEST_NEW("fp12_pow(t2, t1, a2)",fp12_pow(t2, t1, a2));
+	fp12_pow(t2, t1, a2_t);
 #if 0
 	char a2_str[] = "11011000000000000000000000000000000000011001000001100010111011010000000000000000101110011000101100001100101100100111011001011001";
 	uint64_t a2_t[] = {0x0000b98bcb27659, 0xd8000000019062ed};
@@ -2489,38 +2363,6 @@ static void pp_pow_bn_t(fp12_t c, fp12_t a) {
 	}
 }
 
-static void sm9_final_exponent(fp12_t r, const fp12_t f)
-{
-	fp12_t t0;
-	fp12_t t1;
-
-	fp12_null(t0);
-	fp12_null(t1);
-
-	fp12_new(t0);
-	fp12_new(t1);
-
-	fp12_frobenius6(t0, f);
-	
-	//PERFORMANCE_TEST_NEW("\nfp12_frobenius6\n",fp12_frobenius6(t0, f));
-
-	fp12_inv_t(t1, f);
-
-	fp12_mul_t(t0, t0, t1);
-
-	fp12_frobenius2(t1, t0);
-
-	//PERFORMANCE_TEST_NEW("fp12_frobenius2",fp12_frobenius2(t1, t0));
-	fp12_mul_t(t0, t0, t1);
-
-	sm9_final_exponent_hard_part(t0, t0);
-	// PERFORMANCE_TEST_NEW("sm9_final_exponent_hard_part",sm9_final_exponent_hard_part(t0, t0));
-	fp12_copy(r, t0);
-	
-	fp12_free(t0);
-	fp12_free(t1);
-}
-
 static void sm9_final_exponent_t(fp12_t r, const fp12_t f)
 {
 	fp12_t t0;
@@ -2545,102 +2387,11 @@ static void sm9_final_exponent_t(fp12_t r, const fp12_t f)
 	fp12_mul_t(t0, t0, t1);
 
 	sm9_final_exponent_hard_parter(t0, t0);
-	// PERFORMANCE_TEST_NEW("sm9_final_exponent_hard_part",sm9_final_exponent_hard_part(t0, t0));
 	fp12_copy(r, t0);
 	
 	fp12_free(t0);
 	fp12_free(t1);
 }
-
-#if 1 // crude final exponent
-
-static void sm9_final_exponent_hard_part1(fp12_t r, const fp12_t f)
-{
-	// a2 = 0xd8000000019062ed0000b98b0cb27659
-	// a3 = 0x2400000000215d941
-	const sm9_bn_t a2 = {0xcb27659, 0x0000b98b, 0x019062ed, 0xd8000000, 0, 0, 0, 0};
-	const sm9_bn_t a3 = {0x215d941, 0x40000000, 0x2, 0, 0, 0, 0, 0};
-	const sm9_bn_t nine = {9,0,0,0,0,0,0,0};
-	fp12_t t0, t1, t2, t3;
-
-	fp12_null(t0);
-	fp12_null(t1);
-	fp12_null(t2);
-	fp12_null(t3);
-
-	fp12_new(t0);
-	fp12_new(t1);
-	fp12_new(t2);
-	fp12_new(t3);
-
-	fp12_pow(t0, f, a3);
-	// PERFORMANCE_TEST("fp12_pow(t0, f, a3)",fp12_pow(t0, f, a3),1000);
-	fp12_inv_t(t0, t0);
-	// PERFORMANCE_TEST("fp12_inv_t(t0, t0)",fp12_inv_t(t0, t0),1000);
-	fp12_frobenius(t1, t0);
-	// PERFORMANCE_TEST("fp12_frobenius(t1, t0)",fp12_frobenius(t1, t0),1000);
-	fp12_mul_t1(t1, t0, t1);
-
-	fp12_mul_t1(t0, t0, t1);
-	fp12_frobenius(t2, f);
-	fp12_mul_t1(t3, t2, f);
-	fp12_pow(t3, t3, nine);
-
-	fp12_mul_t1(t0, t0, t3);
-	fp12_sqr_t1(t3, f);
-	fp12_sqr_t1(t3, t3);
-	fp12_mul_t1(t0, t0, t3);
-	fp12_sqr_t1(t2, t2);
-	fp12_mul_t1(t2, t2, t1);
-	fp12_frobenius2(t1, f);
-	// PERFORMANCE_TEST("fp12_frobenius2(t1, f)",fp12_frobenius2(t1, f),1000);
-	fp12_mul_t1(t1, t1, t2);
-
-	fp12_pow(t2, t1, a2);
-	// PERFORMANCE_TEST("fp12_pow(t2, t1, a2)",fp12_pow(t2, t1, a2),1000);
-	fp12_mul_t1(t0, t2, t0);
-	fp12_frobenius3(t1, f);
-	fp12_mul_t1(t1, t1, t0);
-
-	fp12_copy(r, t1);
-
-	fp12_free(t0);
-	fp12_free(t1);
-	fp12_free(t2);
-	fp12_free(t3);
-}
-
-static void sm9_final_exponent1(fp12_t r, const fp12_t f)
-{
-	fp12_t t0;
-	fp12_t t1;
-
-	fp12_null(t0);
-	fp12_null(t1);
-
-	fp12_new(t0);
-	fp12_new(t1);
-
-	fp12_frobenius6(t0, f);
-	// PERFORMANCE_TEST("fp12_frobenius6",fp12_frobenius6(t0, f),1000);
-	fp12_inv_t(t1, f);
-
-	fp12_mul_t1(t0, t0, t1);
-
-	fp12_frobenius2(t1, t0);
-	// PERFORMANCE_TEST("fp12_frobenius2",fp12_frobenius2(t1, t0),1000);
-	fp12_mul_t1(t0, t0, t1);
-
-	sm9_final_exponent_hard_part1(t0, t0);
-	// PERFORMANCE_TEST("sm9_final_exponent_hard_part",sm9_final_exponent_hard_part(t0, t0),1000);
-	fp12_copy(r, t0);
-	
-	fp12_free(t0);
-	fp12_free(t1);
-}
-
-#endif
-
 
 static void sm9_twist_point_neg(ep2_t R,const ep2_t Q){
 	fp2_copy(R->x, Q->x);
@@ -2746,7 +2497,6 @@ void sm9_pairing(fp12_t r, const ep2_t Q, const ep_t P){
 	fp12_mul_t(r, f_num, f_den);  // r = f_num*f_den = f
 
 	pp_pow_bn_t(r,r); // r = f^{(q^12-1)/r'}
-	// PERFORMANCE_TEST_NEW("sm9_final_exponent", sm9_final_exponent(r, r));
 
 	ep_free(_p);
 	bn_free(n);
@@ -2931,7 +2681,6 @@ void sm9_fn_from_hash(bn_t h, const uint8_t Ha[40])
 		sm9_bn_sub(h_bn, h_bn, SM9_N_MINUS_ONE);
 	}
 
-	// sm9_fn_add(h, h, SM9_ONE);
 	bn_to_bn(h, h_bn);
 	bn_add_dig(h,h,1);
 
@@ -2939,14 +2688,17 @@ void sm9_fn_from_hash(bn_t h, const uint8_t Ha[40])
 
 #include <stdio.h>
 
+// h1 = H1(id||hid, N)
 int sm9_hash1(bn_t h1, const char *id, size_t idlen, uint8_t hid)
 {
 	SM3_CTX ctx;
 	uint8_t prefix[1] = { SM9_HASH1_PREFIX };
+    // ct1表示32比特的计数器
 	uint8_t ct1[4] = {0x00, 0x00, 0x00, 0x01};
 	uint8_t ct2[4] = {0x00, 0x00, 0x00, 0x02};
 	uint8_t Ha[64];
 
+    // hv(0x01||Z||ct)，其中Z=id||hid
 	sm3_init(&ctx);
 	sm3_update(&ctx, prefix, sizeof(prefix));
 	sm3_update(&ctx, (uint8_t *)id, idlen);
@@ -2961,6 +2713,7 @@ int sm9_hash1(bn_t h1, const char *id, size_t idlen, uint8_t hid)
 	sm3_update(&ctx, ct2, sizeof(ct2));
 	sm3_finish(&ctx, Ha + 32);
 
+    // h1 = (Ha mod n-1) + 1
 	sm9_fn_from_hash(h1, Ha);
 	return 1;
 }
@@ -2979,7 +2732,6 @@ int sm9_exch_master_key_extract_key(SM9_ENC_MASTER_KEY *msk, const char *id, siz
 	// t1 = H1(ID || hid, N) + ke
 	sm9_hash1(t, id, idlen, SM9_HID_EXCH);
 	bn_add(t, t, msk->ke);
-	//sm9_fn_add(t, t, msk->ks);
 	if (bn_is_zero(t)) {
 		error_print();
 		return -1;
@@ -3014,7 +2766,6 @@ int sm9_enc_master_key_extract_key(SM9_ENC_MASTER_KEY *msk, const char *id, size
 	// t1 = H1(ID || hid, N) + ke
 	sm9_hash1(t, id, idlen, SM9_HID_ENC);
 	bn_add(t, t, msk->ke);
-	//sm9_fn_add(t, t, msk->ks);
 	if (bn_is_zero(t)) {
 		error_print();
 		return -1;
@@ -3034,37 +2785,34 @@ int sm9_enc_master_key_extract_key(SM9_ENC_MASTER_KEY *msk, const char *id, size
 	return 1;
 }
 
+// 根据签名主密钥和用户id生成签名私钥
 int sm9_sign_master_key_extract_key(SM9_SIGN_MASTER_KEY *msk, const char *id, size_t idlen, SM9_SIGN_KEY *key)
 {
-	bn_t t,t1;
+	bn_t t,N;
 
 	bn_null(t);
 	bn_new(t);
 	bn_null(t1);
-	bn_new(t1);
+	bn_new(N);
 
 	// t1 = H1(ID || hid, N) + ks
-	sm9_hash1(t, id, idlen, SM9_HID_SIGN);
-	bn_add(t, t, msk->ks);
-	//sm9_fn_add(t, t, msk->ks);
+	sm9_hash1(t, id, idlen, SM9_HID_SIGN);  // t = H1(ID || hid, N)
+	bn_add(t, t, msk->ks);                  // t = t + ks
 	if (bn_is_zero(t)) {
-		// 这是一个严重问题，意味着整个msk都需要作废了
+		// 如果t=0，需要重新产生签名主私钥，计算和公开签名主公钥，并更新已有用户的签名私钥
 		error_print();
 		return -1;
 	}
 
-	// t2 = ks * t1^-1
-	//sm9_fn_inv(t, t);
-	bn_read_str(t1,SM9_N,strlen(SM9_N),16);
-	bn_mod_inv(t,t,t1);
+	// t2 = ks * t1^-1 mod N
+	bn_read_str(N,SM9_N,strlen(SM9_N),16);
+	bn_mod_inv(t,t,N);
 	bn_mul(t,t,msk->ks);
 	
-	//sm9_fn_mul(t, t, msk->ks);
 	// ds = t2 * P1
 	ep_mul_gen(key->ds,t);
-	//sm9_point_mul_generator(&key->ds, t);
-	ep2_copy(key->Ppubs,msk->Ppubs);
-	//key->Ppubs = msk->Ppubs;
+	ep2_copy(key->Ppubs, msk->Ppubs);
+
 	bn_free(t);
 	bn_free(t1);
 	return 1;
@@ -3109,91 +2857,7 @@ int sm9_do_sign_prestep1(const SM9_SIGN_KEY *key, const SM3_CTX *sm3_ctx, SM9_SI
 	//fputs(bin,fp);
 	fclose(fp);
 
-	
-	
 	//fp12_read_bin(b, bin, sizeof(bin));	
-	gmssl_secure_clear(&r, sizeof(r));
-	gmssl_secure_clear(&g, sizeof(g));
-	gmssl_secure_clear(wbuf, sizeof(wbuf));
-	gmssl_secure_clear(&tmp_ctx, sizeof(tmp_ctx));
-	gmssl_secure_clear(Ha, sizeof(Ha));
-
-	return 1;
-}
-
-int sm9_do_sign_prestep2(const SM9_SIGN_KEY *key, const SM3_CTX *sm3_ctx, SM9_SIGNATURE *sig)
-{
-	uint8_t wbuf[32 * 12];
-	SM3_CTX ctx = *sm3_ctx;
-	SM3_CTX tmp_ctx;
-	uint8_t ct1[4] = {0,0,0,1};
-	uint8_t ct2[4] = {0,0,0,2};
-	uint8_t Ha[64];
-
-	
-	sm9_bn_t r;
-	fp12_t g;
-	ep_t SM9_P1;
-	fp_null(r);
-	fp_new(r);
-	fp12_null(g);
-	fp12_new(g);
-
-	
-	double begin, end;
-	
-	// 测试pairing性能
-	// PERFORMANCE_TEST_NEW("pairing", sm9_pairing_fast(g, key->Ppubs, SM9_P1));
-
-	// A1: g = e(P1, Ppubs)
-	//sm9_pairing(g, key->Ppubs, SM9_P1);
-	uint8_t bin2[12 * RLC_FP_BYTES];
-	FILE *fp = NULL;
-	
-	
-	fp = fopen("pairing_data.da","r");
-	//fscanf(fp,"%c",bin2);
-	fread(bin2,sizeof(uint8_t),sizeof(bin2),fp);
-	//format_bytes(stdout, 0, 0, "bin read", bin2, sizeof(bin2));
-	fclose(fp);
-	fp12_read_bin(g, bin2, sizeof(bin2));	
-//printf("??\n");
-
-	do {
-		// A2: rand r in [1, N-1]
-		// if (fp_rand(r) != 1) {
-		// 	error_print();
-		// 	return -1;
-		// }
-		fp_rand(r);
-
-		// 测试使用
-		// sm9_fn_from_hex(r, "00033C8616B06704813203DFD00965022ED15975C662337AED648835DC4B1CBE"); // for testing
-
-		// A3: w = g^r
-		fp12_pow(g, g, r);
-		fp12_write_bin(wbuf, 32*12, g, 0);  // pack表示是否压缩
-
-		// A4: h = H2(M || w, N)
-		// hlen = 8*(5*bitlen(N)/32) = 8*40，8*40表示的是比特长度，也就是40字节
-		sm3_update(&ctx, wbuf, sizeof(wbuf));  // 02||w
-		tmp_ctx = ctx;
-		sm3_update(&ctx, ct1, sizeof(ct1));  // 02||w||1
-		sm3_finish(&ctx, Ha);                // Ha1
-		sm3_update(&tmp_ctx, ct2, sizeof(ct2));  // 02||w||2
-		sm3_finish(&tmp_ctx, Ha + 32);           // Ha2
-		sm9_fn_from_hash(sig->h, Ha);  // 这里的参数Ha是大小为40的uint8_t数组, sig->h = (Ha mod (n-1)) + 1;
-																																							
-		// A5: l = (r - h) mod N, if l = 0, goto A2
-		fp_sub(r, r, sig->h);
-		// sm9_fn_sub(r, r, sig->h);
-	} while (fp_is_zero(r));  // 如果r为0，返回到A2执行
-	// } while (sm9_fn_is_zero(r));  // 如果r为0，返回到A2执行
-
-	// A6: S = l * dsA
-	ep_mul(sig->S, r, key->ds);
-	// sm9_point_mul(&sig->S, r, &key->ds);
-
 	gmssl_secure_clear(&r, sizeof(r));
 	gmssl_secure_clear(&g, sizeof(g));
 	gmssl_secure_clear(wbuf, sizeof(wbuf));
@@ -3372,7 +3036,7 @@ int sm9_kem_encrypt(const SM9_ENC_KEY *mpk, const char *id, size_t idlen,
 		sm9_pairing(w,SM9_P2,mpk->Ppube);
 
 		// A5: w = g^r
-		fp12_pow_t(w, w, r);
+		fp12_pow(w, w, r);
 		fp12_write_bin(wbuf,32*12,w,0);
 		for(int i = 0;i<384;i++){
 			fubw[(11-i/32)*32+i%32] = wbuf[i];
@@ -3499,7 +3163,7 @@ int sm9_do_decrypt(const SM9_ENC_KEY *key, const char *id, size_t idlen,
 	return 1;
 }
 
-int sm9_exchange_A1(const SM9_ENC_KEY *usr, const char *id, size_t idlen,ep_t Ra,bn_t ra){
+int sm9_exchange_A1(const SM9_ENC_KEY *usr, const char *id, size_t idlen, ep_t Ra, bn_t ra){
 	
 	bn_t N;
 	bn_null(N);
@@ -3575,10 +3239,10 @@ int sm9_exchange_B1_without_check(const SM9_ENC_KEY *usr,fp12_t g_1,fp12_t g_2,f
 	ep_write_bin(Rbbuf,65,Rb,0);
 
 	sm9_pairing(g_1,usr->de,Ra);
-	fp12_pow_t(g_3,g_1,r);
+	fp12_pow(g_3,g_1,r);
 
-	//sm9_pairing(g_2,gen2,usr->Ppube);
-	//fp12_pow_t(g_2,g_2,r);
+	//sm9_pairing(g_2,gen2,usr->);Ppube
+	//fp12_pow(g_2,g_2,r);
 	ep_mul(tmp,usr->Ppube,r);
 	sm9_pairing(g_2,gen2,tmp);
 
@@ -3668,10 +3332,10 @@ int sm9_exchange_B1(const SM9_ENC_KEY *usr,fp12_t g_1,fp12_t g_2,fp12_t g_3,ep_t
 	ep_write_bin(Rbbuf,65,Rb,0);
 
 	sm9_pairing(g_1,usr->de,Ra);
-	fp12_pow_t(g_3,g_1,r);
+	fp12_pow(g_3,g_1,r);
 
 	//sm9_pairing(g_2,gen2,usr->Ppube);
-	//fp12_pow_t(g_2,g_2,r);
+	//fp12_pow(g_2,g_2,r);
 	ep_mul(tmp,usr->Ppube,r);
 	sm9_pairing(g_2,gen2,tmp);
 
@@ -3752,15 +3416,15 @@ int sm9_exchange_A2_without_check(const SM9_ENC_KEY *usr,ep_t Ra,ep_t Rb,bn_t ra
 	uint8_t dgst[32];
 
 	//sm9_pairing(g_1,gen2,usr->Ppube);
-	//fp12_pow_t(g_1,g_1,ra);
-	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_1,gen2,usr->Ppube);fp12_pow_t(g_1,g_1,ra));
+	//fp12_pow(g_1,g_1,ra);
+	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_1,gen2,usr->Ppube);fp12_pow(g_1,g_1,ra));
 	//PERFORMANCE_TEST_NEW("e^r faster",ep_mul(tmp,usr->Ppube,ra);sm9_pairing(g_1,gen2,tmp));
 	ep_mul(tmp,usr->Ppube,ra);
 	sm9_pairing(g_1,gen2,tmp);
 
-	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_2,usr->de,Rb);fp12_pow_t(g_3,g_2,ra));
+	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_2,usr->de,Rb);fp12_pow(g_3,g_2,ra));
 	sm9_pairing(g_2,usr->de,Rb);
-	fp12_pow_t(g_3,g_2,ra);
+	fp12_pow(g_3,g_2,ra);
 	//PERFORMANCE_TEST_NEW("e^r low",sm9_pairing(g_2,usr->de,Rb);ep_mul(tmp,Rb,ra);sm9_pairing(g_3,usr->de,tmp));
 	
 	fp12_write_bin(g1buf,32*12,g_1,0);
@@ -3839,15 +3503,15 @@ int sm9_exchange_A2(const SM9_ENC_KEY *usr,ep_t Ra,ep_t Rb,bn_t ra,const char *i
 	uint8_t eighty_two_and_three[2] = {0x82,0x83};
 
 	//sm9_pairing(g_1,gen2,usr->Ppube);
-	//fp12_pow_t(g_1,g_1,ra);
-	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_1,gen2,usr->Ppube);fp12_pow_t(g_1,g_1,ra));
+	//fp12_pow(g_1,g_1,ra);
+	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_1,gen2,usr->Ppube);fp12_pow(g_1,g_1,ra));
 	//PERFORMANCE_TEST_NEW("e^r faster",ep_mul(tmp,usr->Ppube,ra);sm9_pairing(g_1,gen2,tmp));
 	ep_mul(tmp,usr->Ppube,ra);
 	sm9_pairing(g_1,gen2,tmp);
 
-	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_2,usr->de,Rb);fp12_pow_t(g_3,g_2,ra));
+	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_2,usr->de,Rb);fp12_pow(g_3,g_2,ra));
 	sm9_pairing(g_2,usr->de,Rb);
-	fp12_pow_t(g_3,g_2,ra);
+	fp12_pow(g_3,g_2,ra);
 	//PERFORMANCE_TEST_NEW("e^r low",sm9_pairing(g_2,usr->de,Rb);ep_mul(tmp,Rb,ra);sm9_pairing(g_3,usr->de,tmp));
 	
 	fp12_write_bin(g1buf,32*12,g_1,0);
@@ -4061,11 +3725,9 @@ int sm9_do_sign(const SM9_SIGN_KEY *key, const SM3_CTX *sm3_ctx, SM9_SIGNATURE *
 		// }
 		//fp_rand(r);
 		bn_read_str(r,rr,strlen(rr),16);
-		// 测试使用
-		//sm9_fn_from_hex(r, "00033C8616B06704813203DFD00965022ED15975C662337AED648835DC4B1CBE"); // for testing
 
 		// A3: w = g^r
-		fp12_pow_t(w, g, r);
+		fp12_pow(w, g, r);
 		fp12_write_bin(wbuf, 32*12, w, 0);  // pack表示是否压缩
 		// A4: h = H2(M || w, N)
 		// hlen = 8*(5*bitlen(N)/32) = 8*40，8*40表示的是比特长度，也就是40字节
@@ -4162,27 +3824,7 @@ int sm9_sign_finish_precompute_step1(SM9_SIGN_CTX *ctx, const SM9_SIGN_KEY *key,
 	sm9_do_sign_prestep1(key, &ctx->sm3_ctx, &signature);
 	return 1;
 }
-int sm9_sign_finish_precompute_step2(SM9_SIGN_CTX *ctx, const SM9_SIGN_KEY *key, uint8_t *sig, size_t *siglen)
-{
-	SM9_SIGNATURE signature;
 
-	// 测试sm_do_sign性能
-	// PERFORMANCE_TEST_NEW("sm9_do_sign", sm9_do_sign(key, &ctx->sm3_ctx, &signature));
-
-	// 签名
-	if (sm9_do_sign_prestep2(key, &ctx->sm3_ctx, &signature) != 1) {
-		error_print();
-		return -1;
-	}
-	*siglen = 0;
-	
-	// SM9_SIGNATURE 转成 字节数组
-	if (sm9_signature_to_der(&signature, &sig, siglen) != 1) {
-		error_print();
-		return -1;
-	}
-	return 1;
-}
 
 int sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 	const SM3_CTX *sm3_ctx, const SM9_SIGNATURE *sig)
@@ -4233,7 +3875,7 @@ int sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 
 	sm9_pairing(g, mpk->Ppubs, SM9_P1);
 	// B4: t = g^h
-	fp12_pow_t(t, g, sig->h);
+	fp12_pow(t, g, sig->h);
 
 	// B5: h1 = H1(ID || hid, N)
 	sm9_hash1(h1, id, idlen, SM9_HID_SIGN);

@@ -64,8 +64,8 @@ typedef struct {
 } SM9_SIGNATURE;
 
 typedef struct {
-	ep_t ds;
-	ep2_t Ppubs;
+	ep_t ds;      // [t2]P1, t2 = ks*t1_inv, t1 = H1(IDA||hid, N)+ks
+	ep2_t Ppubs;  // Ppubs = ks * P2
 } SM9_SIGN_KEY;
 
 typedef struct {
