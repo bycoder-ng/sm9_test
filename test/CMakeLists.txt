@@ -19,7 +19,6 @@ ADD_MODULE(ecs_sm2_multithreads)
 ADD_MODULE(paillier_sm2)
 ADD_MODULE(paillier_wbsm2)
 ADD_MODULE(sm2_sign)
-ADD_MODULE(sm2_sign_2)
 ADD_MODULE(ecdsa_sign)
 ADD_MODULE(demo)
 #if (CHECK)
@@ -95,9 +94,9 @@ endif(WITH_BN)
 #
 ## add module : test_sm3.c
 #ADD_MODULE(sm3)
-#
-## add module : test_sm9_sign.c
-#ADD_MODULE(sm9_sign)
+
+# add module : test_sm9_sign.c
+ADD_MODULE(sm9_sign)
 #
 ## add module : test_sm9_encrypt.c
 #ADD_MODULE(sm9_encrypt)
