@@ -77,6 +77,23 @@ typedef struct {
 	SM3_CTX sm3_ctx;
 } SM9_SIGN_CTX;
 
+// ----------------- sm9_cosign begin -------------------
+typedef struct {
+    ep2_t Ppubs; // Ppubs = ks * P2
+    ep_t DIDA;     // 私钥分片1：DIDA = [d1]P1
+} SM9_COSIGN_KEYA;
+
+typedef struct {
+    bn_t dIDB;     // 私钥分片2：dIDB = d2 = d1^-1 * t2
+    bn_t dIDB_inv;
+} SM9_COSIGN_KEYB;
+
+typedef struct {
+    SM3_CTX sm3_ctx;
+} SM9_COSIGN_CTX;
+
+// ----------------- sm9_cosign end -------------------
+
 typedef struct {
 	ep_t Ppube; // Ppube = ke * P1
 	bn_t ke;
