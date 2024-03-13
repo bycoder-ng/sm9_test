@@ -5,7 +5,11 @@
  */
 
 #include "relic.h"
-#include "test_paillier_sm2.h"
+
+static void bn_debug(char *prefix, bn_t a){
+    printf("%s: ", prefix);
+    bn_print(a);
+}
 
 int main(void) {
     // 为参数分配空间
@@ -36,8 +40,7 @@ int main(void) {
     bn_new(s);
     ec_new(q);
 
-//    util_banner("cp_paillier_sm2_gen:", 1);
-//
+    util_banner("cp_paillier_wbsm2_gen:", 1);
     // 生成签名和验签参数
     cp_paillier_wbsm2_gen("wbsm2_sig_params", q);
 
@@ -62,13 +65,13 @@ int main(void) {
 
     // 清除签名参数的占用的内容（该步骤可省略）
     cp_paillier_wbsm2_free();
-//
-//    util_banner("cp_paillier_sm2_ver:", 1);
-//    if(cp_sm2_ver(r, s, m, sizeof(m), 0, q) == 1){
-//        printf("verify success!\n");
-//    }else{
-//        printf("verify failed！\n");
-//    }
+
+    util_banner("cp_sm2_ver:", 1);
+    if(cp_sm2_ver(r, s, m, sizeof(m), 0, q) == 1){
+        printf("verify success!\n");
+    }else{
+        printf("verify failed！\n");
+    }
 
     end:
     bn_free(r);

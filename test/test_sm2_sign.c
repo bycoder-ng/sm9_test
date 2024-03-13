@@ -57,6 +57,5 @@ static int test_sm2(void) {
 
 int main() {
     test_sm2();
-    // hello();
     return 0;
 }

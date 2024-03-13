@@ -57,7 +57,6 @@ void test_sm9_pairing(){
     fp12_free(r);
 }
 
-//
 int main(int argc, char *argv[]) {
     //
     if (core_init() != RLC_OK) {

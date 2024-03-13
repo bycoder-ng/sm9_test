@@ -59,8 +59,6 @@ static int ecs_sm2(void) {
 }
 
 int main() {
-    printf("hello world!\n");
     ecs_sm2();
-    // hello();
     return 0;
 }
