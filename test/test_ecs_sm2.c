@@ -35,6 +35,7 @@ static int ecs_sm2(void) {
     // 生成公私钥
     cp_ecs_sm2_master_gen(ms, Ppub);
     cp_ecs_sm2_user_gen(d, WA, ms);
+    cp_ecs_sm2_user_check(d, WA, Ppub);
 
     // 签名
     if(cp_ecs_sm2_sig(r, s, m, sizeof(m), 0, d) != RLC_OK){

@@ -34,10 +34,10 @@ int cp_ecs_sm2_master_gen(bn_t d, ec_t q) {
     return result;
 }
 
-int cp_ecs_sm2_user_gen(bn_t d, ec_t q, bn_t ms) {
+int cp_ecs_sm2_user_gen(bn_t dA, ec_t WA, bn_t ms) {
     bn_t n;
     bn_t dA1, w, tA, lamb, tmpx, tmpy;
-    ec_t UA, WA;
+    ec_t UA;
     uint8_t HA[32];
     uint8_t lamb_bin[32];
     uint8_t tmp1[256] = {0x00, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0xa0};
@@ -53,11 +53,10 @@ int cp_ecs_sm2_user_gen(bn_t d, ec_t q, bn_t ms) {
     bn_null(tmpy);
 
     ec_null(UA);
-    ec_null(WA);
     RLC_TRY {
                         bn_new(n);
                         bn_new(dA1);
-                        bn_new(d);
+                        bn_new(dA);
                         bn_new(w);
                         bn_new(tA);
                         bn_new(lamb);
@@ -65,12 +64,11 @@ int cp_ecs_sm2_user_gen(bn_t d, ec_t q, bn_t ms) {
                         bn_new(tmpy);
 
                         ec_new(UA);
-                        ec_new(WA);
 
                         ec_curve_get_ord(n);
 
                         do {
-                            // A1: 产生随机数 dA
+                            // A1: 产生随机数 dA1
                             bn_rand_mod(dA1, n);
 
                             // A2: 计算UA=[dA1]G
@@ -88,7 +86,7 @@ int cp_ecs_sm2_user_gen(bn_t d, ec_t q, bn_t ms) {
 
                             // kGC4: 计算 lamb = H256(xWA || yWA || HA)
                             ec_get_x(tmpx, WA);
-                            ec_get_x(tmpy, WA);
+                            ec_get_y(tmpy, WA);
                             bn_write_bin(tmp2, 32, tmpx);
                             bn_write_bin(tmp2+32, 32, tmpy);
                             memcpy(tmp2+64,HA,32);
@@ -102,11 +100,79 @@ int cp_ecs_sm2_user_gen(bn_t d, ec_t q, bn_t ms) {
                             bn_mod(tA, tA, n);
 
                             // A3: 计算 dA = (tA + dA1)
-                            bn_add(d, tA, dA1);
-                            bn_mod(d, d, n);
-                            ec_copy(q, WA);
+                            bn_add(dA, tA, dA1);
+                            bn_mod(dA, dA, n);
+                        } while (bn_is_zero(dA) || bn_cmp(dA, n) >= 0);
+                    }
+    RLC_CATCH_ANY {
+            result = RLC_ERR;
+        }
+        RLC_FINALLY {
+            bn_free(n);
+        }
 
-                        } while (bn_is_zero(d) || bn_cmp(d, n) >= 0);
+    return result;
+}
+
+int cp_ecs_sm2_user_check(bn_t dA, ec_t WA, ec_t Ppub) {
+    bn_t n;
+    bn_t dA1, w, tA, lamb, tmpx, tmpy;
+    ec_t PA1, PA;
+    uint8_t HA[32];
+    uint8_t lamb_bin[32];
+    uint8_t tmp1[256] = {0x00, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0xa0};
+    uint8_t tmp2[96];
+    int result = RLC_OK;
+
+    bn_null(n);
+    bn_null(dA1);
+    bn_null(w);
+    bn_null(tA);
+    bn_null(lamb);
+    bn_null(tmpx);
+    bn_null(tmpy);
+
+    ec_null(PA);
+    ec_null(PA1);
+    RLC_TRY {
+                        bn_new(n);
+                        bn_new(dA1);
+                        bn_new(w);
+                        bn_new(tA);
+                        bn_new(lamb);
+                        bn_new(tmpx);
+                        bn_new(tmpy);
+
+                        ec_new(PA);
+                        ec_new(PA1);
+
+                        ec_curve_get_ord(n);
+
+                        // 计算用户公钥
+                        // 1. 计算 HA=H256(ENTLA || IDA || a || b || xG || yG || xPub || yPub)
+                        md_map(HA, tmp1, 256);
+
+                        // 2. 计算 lamb = H256(xWA || yWA || HA)
+                        ec_get_x(tmpx, WA);
+                        ec_get_y(tmpy, WA);
+                        bn_write_bin(tmp2, 32, tmpx);
+                        bn_write_bin(tmp2+32, 32, tmpy);
+                        memcpy(tmp2+64,HA,32);
+                        md_map(lamb_bin, tmp2, 96);
+
+                        // 3. 计算 PA1 = WA + [lamb]Ppub
+                        bn_read_bin(lamb, lamb_bin, 32);
+                        ec_mul(PA1, Ppub, lamb);
+                        ec_add(PA1, PA1, WA);
+
+                        // 4. 计算 PA = [dA]G
+                        ec_mul_gen(PA, dA);
+
+                        if (ec_cmp(PA, PA1) == RLC_EQ){
+                            printf("passed!");
+                        }else{
+                            printf("errored!\n");
+                        }
                     }
     RLC_CATCH_ANY {
             result = RLC_ERR;
@@ -267,13 +333,14 @@ int cp_ecs_sm2_ver(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t Ppub, e
 
                         // 2. 计算 lamb = H256(xWA || yWA || HA)
                         ec_get_x(tmpx, WA);
-                        ec_get_x(tmpy, WA);
+                        ec_get_y(tmpy, WA);
                         bn_write_bin(tmp2, 32, tmpx);
                         bn_write_bin(tmp2+32, 32, tmpy);
                         memcpy(tmp2+64,HA,32);
                         md_map(lamb_bin, tmp2, 96);
 
                         // 3. 计算 PA = WA + [lamb]Ppub
+                        bn_read_bin(lamb, lamb_bin, 32);
                         ec_mul(q, Ppub, lamb);
                         ec_add(q, q, WA);
 
