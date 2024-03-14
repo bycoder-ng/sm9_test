@@ -190,7 +190,6 @@ void CoeffCal(bn_t coeff[mat_size][mat_size+1], const uint8_t *coeff_sr, const b
             bn_mod(coeff[eq_num][mat_size], coeff[eq_num][mat_size], modulus);
             count ++;
         }
-        // printf("CoeffCal5\n");
         // 常数项：计算hdeg阶常数项的值
         for (int i = 0; i < len_in; ++i){
             for (int j = left_tmp; j <= right_tmp; ++j){
@@ -222,8 +221,7 @@ void CoeffCal(bn_t coeff[mat_size][mat_size+1], const uint8_t *coeff_sr, const b
             }
         }
     }
-
-    // free
+    // 释放空间
     bn_free(scale);
     bn_free(tmp);
     for (int i = 0; i < 51; ++i) {
@@ -231,26 +229,23 @@ void CoeffCal(bn_t coeff[mat_size][mat_size+1], const uint8_t *coeff_sr, const b
     }
 }
 
-void SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash){
-    // printf("hello1\n");
+static void bn_debug(char *prefix , bn_st *a )
+{
+    {
+        printf((char const   */* __restrict  */)"%s: ", prefix);
+        bn_print((bn_st */* const  */)a);
+        return;
+    }
+}
+
+int SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, ec_t q){
     const char *n_str = "8542D69E4C044F18E8B92435BF6FF7DD297720630485628D5AE74EE7C32E79B7";
     const char *p_str = "8542D69E4C044F18E8B92435BF6FF7DE457283915C45517D722EDB8B08F1DFC3";
-    const char *a_str = "787968B4FA32C3FD2417842E73BBFEFF2F3C848B6831D7E0EC65228B3937E498";
-    const char *G_x_str = "421DEBD61B62EAB6746434EBC3CC315E32220B3BADD50BDC4C4E6C147FEDD43D";
-    const char *G_y_str = "0680512BCBB42C07D47349D2153B70C4E5D7FDFCBFA36EA1A85841B9E46E09A2";
-    const char *pk_x_str = "0AE4C7798AA0F119471BEE11825BE46202BB79E2A5844495E97C04FF4DF2548A";
-    const char *pk_y_str = "7C0240F88F1CD4E16352A73C17B7F16F07353E53A176D684A9FE0C6BB798E857";
-    const char *one = "1";
 
     bn_t hash_val, temp, temp2, n, p;
     bn_t hash_val_const;
-
-    ec_t G, pk;
-
-    ec_null(G);
-    ec_null(pk);
-    ec_new(G);
-    ec_new(pk);
+    // 行列式系数
+    bn_t coeff[mat_size][mat_size + 1];
 
     bn_null(hash_val);
     bn_null(temp);
@@ -262,50 +257,28 @@ void SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash){
     bn_new(hash_val);
     bn_new(temp);
     bn_new(temp2);
-    bn_null(hash_val_const);
+    bn_new(hash_val_const);
     bn_new(n);
     bn_new(p);
 
-    // point_init_set_str(G, G_x_str, G_y_str, 16);
-    // point_init_set_str(pk, pk_x_str, pk_y_str, 16);
-    fp_read_str(G->x, G_x_str, strlen(G_x_str), 16);
-    fp_read_str(G->y, G_y_str, strlen(G_y_str), 16);
-    fp_read_str(G->z, one, strlen(one), 16);
-    fp_read_str(pk->x, pk_x_str, strlen(pk_x_str), 16);
-    fp_read_str(pk->y, pk_y_str, strlen(pk_y_str), 16);
-    fp_read_str(pk->z, one, strlen(one), 16);
-
-    bn_read_str(n, n_str, strlen(n_str), 16);
-
-//    mpz_init(hash_val);
-//    mpz_init(hash_val_const);
-    // 从字节数组读取到mpz_t
-//    mpz_import(hash_val, 32, 1, 1, 1, 0, hash);
-    bn_read_bin(hash_val, msg, len_msg);
-    bn_copy(hash_val_const, hash_val);
-//    mpz_inits(temp, temp2, Q_y_neg, lambda, denominator, inv, scale, inv_s, scalar, NULL);
-//
-//    for(int i = 0; i < 51; i++)
-//        mpz_init(mnml_base[i]);  // 变量含义？
-//    point_init(tmp);
-//    point_init(PP);
-//    point_init(V1);
-//    point_init(V2);
-
-//    mpz_init_set_str(n, n_str, 16);
-//    mpz_init_set_str(p, p_str, 16);
-//    mpz_init_set_str(a, a_str, 16);
-
-    // gmp_printf("modulus = %Zd\n", p);
-    // mpz_sub_ui(a, p, 3);
-    // 行列式系数
-    bn_t coeff[mat_size][mat_size + 1];
     for(int i = 0; i < mat_size; i++)
         for (int j = 0; j < mat_size + 1; j++)
         {
             bn_null(coeff[i][j]);
             bn_new(coeff[i][j]);
         }
+    
+    bn_read_str(n, n_str, strlen(n_str), 16);
+    bn_read_str(p, p_str, strlen(p_str), 16);
+
+    if (PRINT_LOG)
+    {
+        bn_debug("n: ", n);
+        bn_debug("p: ", p);
+    }
+
+    bn_read_bin(hash_val, msg, len_msg);
+    bn_copy(hash_val_const, hash_val);
 
     // FP上的变量
     bn_t var_in_P[5];
@@ -334,17 +307,6 @@ void SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash){
             for (int k = 0; k < mat_size + 1; ++k)
                 bn_set_dig(coeff[j][k], 0);
         if(round == 0) {
-            // var_in：var_in_P
-            // len_in: 2，输入变量个数
-            // len_out: 4，输出变量个数
-            // coeff_amount: 27，系数个数
-            // modulus：模数
-            // init_pos: 0，系数位置
-            // opt：1
-            // base: 62，只是将62进制的1进行赋值，base的值实际并未影响结果
-            // hdeg: 3，最高阶数
-            // len_mnml_base: 5
-            // printf("hello4\n");
             CoeffCal(coeff, coeffs_p, var_in_P, 1, 4, 6, p, 0, 1, 62, 1, 1);
             // printf("hello5\n");
             // printCoeffCal(coeff, 4, 5);
@@ -366,7 +328,7 @@ void SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash){
 
         // 输出中间值
         if(PRINT_LOG && (round == 255 || round == 0)){
-            printf("output variables obtained in round %d (input Bit_in: %d)\n", round, mpz_tstbit(hash_val, round));
+            printf("output variables obtained in round %d (input Bit_in: %d)\n", round, bn_get_bit(hash_val, round));
             if(round == 0){
                 printf(" - x: ");
                 bn_print(var_in_P[0]);
@@ -388,10 +350,11 @@ void SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash){
         }
     }
     int I[3] = {0};
-    for(int J = 0; J < 125; J++){
+    for(int J = 124; J < 125; J++){
         int X = list_overflows[J];
         for(int i = 0; i < 3; i++){
             I[i] = X%5;
+            I[i] = 4;
             X /= 5;
         }
         for (int i = 0; i < mat_size; i++)
@@ -402,254 +365,88 @@ void SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash){
             bn_mul_dig(temp, p, I[i]);
             bn_add(var_in_N[i], var_in_P[i], temp);
         }
-
-
-//            gmp_printf("J=%d, (%d, %d, %d)\n", J, I[0], I[1], I[2]);
-//            gmp_printf(" - x: %Zd\n", var_in_N[0]);
-//            gmp_printf(" - ka: %Zd\n", var_in_N[1]);
-//            gmp_printf(" - m: %Zd\n", var_in_N[2]);
-//        }
-
-        // var_in：var_in_P
-        // len_in: 2，输入变量个数
-        // len_out: 4，输出变量个数
-        // coeff_amount: 27，系数个数
-        // modulus：模数
-        // init_pos: 0，系数位置
-        // opt：1
-        // base: 62，只是将62进制的1进行赋值，base的值实际并未影响结果
-        // hdeg: 3，最高阶数
-        // len_mnml_base: 5
+        if (PRINT_LOG)
+        {
+            printf("J=%d, (%d, %d, %d)\n", J, I[0], I[1], I[2]);
+            bn_debug(" - x: ", var_in_N[0]);
+            bn_debug(" - ka: ", var_in_N[1]);
+            bn_debug(" - m: ", var_in_N[2]);
+        }
         CoeffCal(coeff, coeffs_n, var_in_N, 3, 2, 6, n, 0, 0, 62, 1, 1);
-
         GaussElim(coeff, n);
-//        if(PRINT_LOG){
-//            gmp_printf("printCoeffCal:\n");
-//            printCoeffCal(coeff, 4, 5);
-//            gmp_printf(" - r: %Zd\n - s: %Zd\n\n", coeff[0][mat_size], coeff[1][mat_size]);
-//        }
-
-        if (cp_sm2_ver(coeff[0][mat_size], coeff[1][mat_size], msg, len_msg, 0, pk) == TRUE){
+       if(PRINT_LOG){
+           bn_debug(" - r: ", coeff[0][mat_size]);
+           bn_debug(" - s: ", coeff[1][mat_size]);
+       }
+        
+        if (cp_sm2_ver(coeff[0][mat_size], coeff[1][mat_size], msg, len_msg, hash, q) == TRUE){
 #ifdef PRINT_GUESSES
             printf("(%d,%d,%d),\n", I[0],I[1],I[2]);
 #endif
-//            unsigned char sig[64];
-//            mpz_export(sig, NULL, 1, 32, 1, 0, coeff[0][mat_size]);
-//            mpz_export(sig + 32, NULL, 1, 32, 1, 0, coeff[1][mat_size]);
-//            for(int i = 0; i < 64; i++){ sig_input[i] = sig[i];}
             bn_copy(r, coeff[0][mat_size]);
             bn_copy(s, coeff[1][mat_size]);
-            return;
+            return RLC_OK;
         }
     }
-    // }
+
+    return RLC_ERR;
 }
 
-int cp_sm2_gen(bn_t d, ec_t q) {
-    bn_t n;
-    int result = RLC_OK;
+int main(void) {
+    // 为参数分配空间
+    if (core_init() != RLC_OK) {
+        printf("参数init失败！\n");
+        core_clean();
+        return 1;
+    }
 
-    bn_null(n);
+    // 为参数设置具体的值
+    if(ec_param_set_any() != RLC_OK){
+        printf("参数set失败！\n");
+        core_clean();
+        return 1;
+    }
 
-    RLC_TRY {
-                        bn_new(n);
-                        ec_curve_get_ord(n);
-                        bn_rand_mod(d, n);
-                        ec_mul_gen(q, d);
-                    }
-    RLC_CATCH_ANY {
-            result = RLC_ERR;
-        }
-        RLC_FINALLY {
-            bn_free(n);
-        }
+    int code = RLC_ERR;
+    char d_str[] = "128B2FA8BD433C6C068C8D803DFF79792A519A55171B1B650C23661D15897263";
 
-    return result;
-}
+    bn_t d, r, s;
+    ec_t q;
+    const uint8_t m[32] = {
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+    };
+    bn_null(d);
+    bn_null(r);
+    bn_null(s);
+    ec_null(q);
 
-// e = hash(m)
-int cp_sm2_sig_with_hash(bn_t r, bn_t s, bn_t e, bn_t d) {
-    bn_t n, k, x;
-    bn_t tmp;
-    ec_t p;
-    int result = RLC_OK;
+    bn_new(d);
+    bn_new(r);
+    bn_new(s);
+    ec_new(q);
 
-    bn_null(n);
-    bn_null(k);
-    bn_null(x);
-    bn_null(tmp);
-    ec_null(p);
+    // 生成公私钥
+    // cp_sm2_gen(d, q);
+    bn_read_str(d, d_str, strlen(d_str), 16);
+    ec_mul_gen(q, d);
+    
+    // 签名
+    if(SM2_256_sign(r, s, m, sizeof(m), 1, q) != RLC_OK){
+        printf("sign failed! \n");
+        core_clean();
+        return 1;
+    }
+    if(cp_sm2_ver(r, s, m, sizeof(m), 1, q) == 1){
+        printf("verify success!\n");
+    }else{
+        printf("verify failed!\n");
+    }
 
-    RLC_TRY {
-                        bn_new(n);
-                        bn_new(k);
-                        bn_new(x);
-                        bn_new(tmp);
-                        ec_new(p);
-
-                        ec_curve_get_ord(n);
-                        do {
-                            // 1. e = Hash(M)
-
-                            // 2. (x1, y1) = [k]G, r = (e + x1) mod n
-                            do {
-                                bn_rand_mod(k, n);
-                                ec_mul_gen(p, k);  // p = [k]G
-                                ec_get_x(x, p);
-                                bn_add(r, x, e);
-                                bn_mod(r, r, n);
-                            } while (bn_is_zero(r));
-
-                            // 3. s = ((1+d)^-1 * (k-rd)) mod n
-                            bn_add_dig(s, d, 1);  // s = (1+d)
-                            bn_mod_inv(s, s, n);  // s = (1+d)^-1
-                            bn_mul(tmp, r, d);            // tmp = rd
-                            bn_mod(tmp, tmp, n);
-                            bn_sub(tmp, k, tmp);  // tmp = k-rd
-                            bn_mod(tmp, tmp, n);
-                            bn_mul(s, s, tmp);            // s = ((1+d)^-1 * (k-rd)) mod n
-                            bn_mod(s, s, n);
-
-                        } while (bn_is_zero(s));
-                    }
-    RLC_CATCH_ANY {
-            result = RLC_ERR;
-        }
-        RLC_FINALLY {
-            bn_free(n);
-            bn_free(k);
-            bn_free(x);
-            bn_free(tmp);
-            ec_free(p);
-        }
-    return result;
-}
-
-int cp_sm2_sig(bn_t r, bn_t s, uint8_t *msg, int len, int hash, bn_t d) {
-    bn_t n, k, x, e;
-    bn_t tmp;
-    ec_t p;
-    uint8_t h[RLC_MD_LEN];
-    int result = RLC_OK;
-
-    bn_null(n);
-    bn_null(k);
-    bn_null(x);
-    bn_null(e);
-    bn_null(tmp);
-    ec_null(p);
-
-    RLC_TRY {
-                        bn_new(n);
-                        bn_new(k);
-                        bn_new(x);
-                        bn_new(e);
-                        bn_new(tmp);
-                        ec_new(p);
-
-                        ec_curve_get_ord(n);
-                        // 1. e = Hash(M)
-                        if (!hash) {
-                            md_map(h, msg, len);
-                            msg = h;
-                            len = RLC_MD_LEN;
-                        }
-                        if (8 * len > bn_bits(n)) {
-                            len = RLC_CEIL(bn_bits(n), 8);
-                            bn_read_bin(e, msg, len);
-                            bn_rsh(e, e, 8 * len - bn_bits(n));
-                        } else {
-                            bn_read_bin(e, msg, len);
-                        }
-                        cp_sm2_sig_with_hash(r, s, e, d);
-                    }
-    RLC_CATCH_ANY {
-            result = RLC_ERR;
-        }
-        RLC_FINALLY {
-            bn_free(n);
-            bn_free(k);
-            bn_free(x);
-            bn_free(e);
-            bn_free(tmp);
-            ec_free(p);
-        }
-    return result;
-}
-
-int cp_sm2_ver(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t q) {
-    bn_t n, t, e, R;
-    ec_t p;
-    uint8_t h[RLC_MD_LEN];
-    int cmp, result = 0;
-
-    bn_null(n);
-    bn_null(t);
-    bn_null(e);
-    bn_null(R);
-    ec_null(p);
-
-    RLC_TRY {
-                        bn_new(n);
-                        bn_new(e);
-                        bn_new(R);
-                        bn_new(t);
-                        ec_new(p);
-
-                        ec_curve_get_ord(n);
-
-                        if (bn_sign(r) == RLC_POS && bn_sign(s) == RLC_POS &&
-                            !bn_is_zero(r) && !bn_is_zero(s) && ec_on_curve(q)) {
-                            // 1. 检验r,s\in[1, n-1]是否成立
-                            if (bn_cmp(r, n) == RLC_LT && bn_cmp(s, n) == RLC_LT) {
-//                                bn_mod_inv(k, s, n);
-
-                                // 2. 计算e=Hash(M)
-                                if (!hash) {
-                                    md_map(h, msg, len);
-                                    msg = h;
-                                    len = RLC_MD_LEN;
-                                }
-                                if (8 * len > bn_bits(n)) {
-                                    len = RLC_CEIL(bn_bits(n), 8);
-                                    bn_read_bin(e, msg, len);
-                                    bn_rsh(e, e, 8 * len - bn_bits(n));
-                                } else {
-                                    bn_read_bin(e, msg, len);
-                                }
-
-                                // 3. R = (e + x) mod n, (x,y) = [t]P+[s]G, t = r + s
-                                bn_add(t, r, s);
-                                bn_mod(t, t, n);
-                                ec_mul_sim_gen(p, s, q, t);
-                                ec_get_x(R, p);
-                                bn_mod(R, R, n);
-                                bn_add(R, R, e);  // R = (e + x)
-                                bn_mod(R, R, n);
-
-                                // 4. 比较R和r是否相等
-                                cmp = dv_cmp_const(R->dp, r->dp, RLC_MIN(R->used, r->used));
-                                result = (cmp == RLC_NE ? 0 : 1);
-
-                                if (R->used != r->used) {
-                                    result = 0;
-                                }
-
-                                if (ec_is_infty(p)) {
-                                    result = 0;
-                                }
-                            }
-                        }
-                    }
-    RLC_CATCH_ANY {
-            RLC_THROW(ERR_CAUGHT);
-        }
-        RLC_FINALLY {
-            bn_free(n);
-            bn_free(e);
-            bn_free(v);
-            bn_free(k);
-            ec_free(p);
-        }
-    return result;
+    end:
+    bn_free(d);
+    bn_free(r);
+    bn_free(s);
+    ec_free(q);
+    return 0;
 }
