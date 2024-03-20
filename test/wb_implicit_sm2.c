@@ -16,7 +16,7 @@
 #define FALSE 0
 #define mat_size 4
 
-void GFLinearSolver(bn_t coeff[mat_size][mat_size + 1], const bn_t p){
+void GFLinearSolver(bn_t linear_eqs[mat_size][mat_size + 1], const bn_t p){
     bn_t inv, tmp;
 
     bn_null(inv);
@@ -25,28 +25,28 @@ void GFLinearSolver(bn_t coeff[mat_size][mat_size + 1], const bn_t p){
     bn_new(inv);
     bn_new(tmp);
 
-    bn_mod_inv(inv, coeff[mat_size - 1][mat_size - 1], p);
-    bn_mul(coeff[mat_size - 1][mat_size], coeff[mat_size - 1][mat_size], inv);
-    bn_mod(coeff[mat_size - 1][mat_size], coeff[mat_size - 1][mat_size], p);
+    bn_mod_inv(inv, linear_eqs[mat_size - 1][mat_size - 1], p);
+    bn_mul(linear_eqs[mat_size - 1][mat_size], linear_eqs[mat_size - 1][mat_size], inv);
+    bn_mod(linear_eqs[mat_size - 1][mat_size], linear_eqs[mat_size - 1][mat_size], p);
     for (int i = mat_size - 2; i >= 0; --i){
         for (int j = i + 1; j < mat_size; ++j)
-            // mpz_submul(coeff[i][mat_size], coeff[i][j], coeff[j][mat_size]);
+            // mpz_submul(linear_eqs[i][mat_size], linear_eqs[i][j], linear_eqs[j][mat_size]);
         {
-            bn_mul(tmp, coeff[i][j], coeff[j][mat_size]);
+            bn_mul(tmp, linear_eqs[i][j], linear_eqs[j][mat_size]);
             bn_mod(tmp, tmp, p);
-            bn_sub(coeff[i][mat_size], coeff[i][mat_size], tmp);
-            bn_mod(coeff[i][mat_size], coeff[i][mat_size], p);
+            bn_sub(linear_eqs[i][mat_size], linear_eqs[i][mat_size], tmp);
+            bn_mod(linear_eqs[i][mat_size], linear_eqs[i][mat_size], p);
         }
-        bn_mod_inv(inv, coeff[i][i], p);
-        bn_mul(coeff[i][mat_size], coeff[i][mat_size], inv);
-        bn_mod(coeff[i][mat_size], coeff[i][mat_size], p);
+        bn_mod_inv(inv, linear_eqs[i][i], p);
+        bn_mul(linear_eqs[i][mat_size], linear_eqs[i][mat_size], inv);
+        bn_mod(linear_eqs[i][mat_size], linear_eqs[i][mat_size], p);
     }
 
     bn_free(inv);
     bn_free(tmp);
 }
 
-void GaussElim(bn_t coeff[mat_size][mat_size + 1], const bn_t p){
+void wb_implicit_sm2_solv(bn_t linear_eqs[mat_size][mat_size + 1], const bn_t p){
     bn_t tmp, scale, inv;
 
     bn_null(tmp);
@@ -62,7 +62,7 @@ void GaussElim(bn_t coeff[mat_size][mat_size + 1], const bn_t p){
         for (int i = k + 1; i < mat_size; ++i){
             target = k;
             while (target < mat_size){
-                if (bn_cmp_dig(coeff[target][k], 0))
+                if (bn_cmp_dig(linear_eqs[target][k], 0))
                     break;
                 target++;
             }
@@ -71,28 +71,54 @@ void GaussElim(bn_t coeff[mat_size][mat_size + 1], const bn_t p){
             if (target != k)
                 for (int i = 0; i < mat_size+1; ++i)
                 {
-                   // mpz_swap(coeff[k][i], coeff[target][i]);
-                    bn_copy(tmp, coeff[k][i]);
-                    bn_copy(coeff[k][i], coeff[target][i]);
-                    bn_copy(coeff[target][i], tmp);
+                   // mpz_swap(linear_eqs[k][i], linear_eqs[target][i]);
+                    bn_copy(tmp, linear_eqs[k][i]);
+                    bn_copy(linear_eqs[k][i], linear_eqs[target][i]);
+                    bn_copy(linear_eqs[target][i], tmp);
                 }
 
-            bn_mod_inv(inv, coeff[k][k], p);
-            bn_mul(scale, coeff[i][k], inv);
+            bn_mod_inv(inv, linear_eqs[k][k], p);
+            bn_mul(scale, linear_eqs[i][k], inv);
             bn_mod(scale, scale, p);
             for (int j = k + 1; j < mat_size + 1; ++j){
-                // mpz_submul(coeff[i][j], scale, coeff[k][j]);
-                bn_mul(tmp, scale, coeff[k][j]);
+                // mpz_submul(linear_eqs[i][j], scale, linear_eqs[k][j]);
+                bn_mul(tmp, scale, linear_eqs[k][j]);
                 bn_mod(tmp, tmp, p);
-                bn_sub(coeff[i][j], coeff[i][j], tmp);
-                bn_mod(coeff[i][j], coeff[i][j], p);
+                bn_sub(linear_eqs[i][j], linear_eqs[i][j], tmp);
+                bn_mod(linear_eqs[i][j], linear_eqs[i][j], p);
             }
         }
     }
-    GFLinearSolver(coeff, p);
+    GFLinearSolver(linear_eqs, p);
 }
 
-void CoeffCal(bn_t coeff[mat_size][mat_size+1], const uint8_t *coeff_sr, const bn_t *var_in, int len_in, int len_out, int coeff_amount, bn_t modulus, int init_pos, int opt, int base, int hdeg, int len_mnml_base){
+typedef struct {
+    uint8_t *coeffs;
+    bn_t *vars;
+    int len_vars_in;
+    int len_vars_out;
+    int coeffs_num;
+    bn_st *modulus;
+    int init_pos;
+    int opt_bit;
+    int degree;
+    // 低一阶的单项式个数
+    int len_monomials_low;
+} implcit_params_st;
+
+typedef implcit_params_st implcit_params_t[1];
+
+void wb_implicit_sm2_genlinear(bn_t linear_eqs[mat_size][mat_size+1], implcit_params_t params){
+    const uint8_t *coeff_sr = params->coeffs;
+    const bn_t *var_in = params->vars;
+    int len_in = params->len_vars_in;
+    int len_out = params->len_vars_out;
+    int coeff_amount = params->coeffs_num;
+    bn_st *modulus = params->modulus;
+    int init_pos = params->init_pos;
+    int opt = params->opt_bit;
+    int hdeg = params->degree;
+    int len_mnml_base = params->len_monomials_low;
 
     bn_t scale, tmp;
     bn_t mnml_base[51];
@@ -117,22 +143,22 @@ void CoeffCal(bn_t coeff[mat_size][mat_size+1], const uint8_t *coeff_sr, const b
             // 常数项
             // 阶为0的常数项
             bn_read_bin(scale, coeff_sr + (start_pos + count) * 32, 32);
-            bn_mod(coeff[eq_num][mat_size], scale, modulus);
+            bn_mod(linear_eqs[eq_num][mat_size], scale, modulus);
             count ++;
             // 阶为1的常数项
             for (int i = 0; i < len_in; ++i){
                 bn_read_bin(scale, coeff_sr + (start_pos + count) * 32, 32);
                 bn_mul(tmp, var_in[i], scale);
                 bn_mod(tmp, tmp, modulus);
-                bn_add(coeff[eq_num][mat_size], coeff[eq_num][mat_size], tmp);
-                bn_mod(coeff[eq_num][mat_size], coeff[eq_num][mat_size], modulus);
+                bn_add(linear_eqs[eq_num][mat_size], linear_eqs[eq_num][mat_size], tmp);
+                bn_mod(linear_eqs[eq_num][mat_size], linear_eqs[eq_num][mat_size], modulus);
                 count ++;
             }
-            bn_neg(coeff[eq_num][mat_size], coeff[eq_num][mat_size]);
+            bn_neg(linear_eqs[eq_num][mat_size], linear_eqs[eq_num][mat_size]);
             // 计算输出变量的系数
             for (int l = 0; l < len_out; ++l){
                 bn_read_bin(scale, coeff_sr + (start_pos + count) * 32, 32);
-                bn_mod(coeff[eq_num][l], scale, modulus);
+                bn_mod(linear_eqs[eq_num][l], scale, modulus);
                 count ++;
             }
         }
@@ -183,11 +209,11 @@ void CoeffCal(bn_t coeff[mat_size][mat_size+1], const uint8_t *coeff_sr, const b
             // 32表示数据块数量，1表示小端存储，数据块大小，0表示小端方式，0表示忽略0位低位字节，起始字节位置
             bn_read_bin(scale, coeff_sr + (start_pos + count) * 32, 32);
             // a = a + b*c
-            // mpz_addmul(coeff[eq_num][mat_size], mnml_base[i] ,scale);
+            // mpz_addmul(linear_eqs[eq_num][mat_size], mnml_base[i] ,scale);
             bn_mul(tmp, mnml_base[i], scale);
             bn_mod(tmp, tmp, modulus);
-            bn_add(coeff[eq_num][mat_size], coeff[eq_num][mat_size], tmp);
-            bn_mod(coeff[eq_num][mat_size], coeff[eq_num][mat_size], modulus);
+            bn_add(linear_eqs[eq_num][mat_size], linear_eqs[eq_num][mat_size], tmp);
+            bn_mod(linear_eqs[eq_num][mat_size], linear_eqs[eq_num][mat_size], modulus);
             count ++;
         }
         // 常数项：计算hdeg阶常数项的值
@@ -196,27 +222,27 @@ void CoeffCal(bn_t coeff[mat_size][mat_size+1], const uint8_t *coeff_sr, const b
                 bn_read_bin(scale, coeff_sr + (start_pos + count) * 32, 32);
                 bn_mul(scale, scale, var_in[i]);
                 bn_mod(scale, scale, modulus);
-                // mpz_addmul(coeff[eq_num][mat_size], mnml_base[j], scale);
+                // mpz_addmul(linear_eqs[eq_num][mat_size], mnml_base[j], scale);
                 bn_mul(tmp, mnml_base[j], scale);
                 bn_mod(tmp, tmp, modulus);
-                bn_add(coeff[eq_num][mat_size], coeff[eq_num][mat_size], tmp);
-                bn_mod(coeff[eq_num][mat_size], coeff[eq_num][mat_size], modulus);
+                bn_add(linear_eqs[eq_num][mat_size], linear_eqs[eq_num][mat_size], tmp);
+                bn_mod(linear_eqs[eq_num][mat_size], linear_eqs[eq_num][mat_size], modulus);
                 count ++;
             }
             // 导致left_tmp大于right_tmp，最后一次循环是空循环，因此不是len_in-op也没有关系
             left_tmp += iterator[i];
         }
         // 取负数
-        bn_neg(coeff[eq_num][mat_size], coeff[eq_num][mat_size]);
+        bn_neg(linear_eqs[eq_num][mat_size], linear_eqs[eq_num][mat_size]);
         // 计算输出变量的系数
         for (int l = 0; l < len_out; ++l){
             for (int i = 0; i < len_mnml_base; ++i){
                 bn_read_bin(scale, coeff_sr + (start_pos + count) * 32, 32);
-                // mpz_addmul(coeff[eq_num][l], mnml_base[i], scale);
+                // mpz_addmul(linear_eqs[eq_num][l], mnml_base[i], scale);
                 bn_mul(tmp, mnml_base[i], scale);
                 bn_mod(tmp, tmp, modulus);
-                bn_add(coeff[eq_num][l], coeff[eq_num][l], tmp);
-                bn_mod(coeff[eq_num][l], coeff[eq_num][l], modulus);
+                bn_add(linear_eqs[eq_num][l], linear_eqs[eq_num][l], tmp);
+                bn_mod(linear_eqs[eq_num][l], linear_eqs[eq_num][l], modulus);
                 count ++;
             }
         }
@@ -238,14 +264,16 @@ static void bn_debug(char *prefix , bn_st *a )
     }
 }
 
-int SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, ec_t q){
+int wb_implicit_sm2_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, ec_t q){
     const char *n_str = "8542D69E4C044F18E8B92435BF6FF7DD297720630485628D5AE74EE7C32E79B7";
     const char *p_str = "8542D69E4C044F18E8B92435BF6FF7DE457283915C45517D722EDB8B08F1DFC3";
 
     bn_t hash_val, temp, temp2, n, p;
     bn_t hash_val_const;
     // 行列式系数
-    bn_t coeff[mat_size][mat_size + 1];
+    bn_t linear_eqs[mat_size][mat_size + 1];
+    implcit_params_t params;
+
 
     bn_null(hash_val);
     bn_null(temp);
@@ -264,8 +292,8 @@ int SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, ec_t q){
     for(int i = 0; i < mat_size; i++)
         for (int j = 0; j < mat_size + 1; j++)
         {
-            bn_null(coeff[i][j]);
-            bn_new(coeff[i][j]);
+            bn_null(linear_eqs[i][j]);
+            bn_new(linear_eqs[i][j]);
         }
     
     bn_read_str(n, n_str, strlen(n_str), 16);
@@ -281,110 +309,148 @@ int SM2_256_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, ec_t q){
     bn_copy(hash_val_const, hash_val);
 
     // FP上的变量
-    bn_t var_in_P[5];
+    bn_t vars_in_fp[5];
     // FN上的变量
-    bn_t var_in_N[3];
+    bn_t vars_in_fn[3];
     for(int i = 0; i < 5; i++) {
-        bn_null(var_in_P[i]);
-        bn_new(var_in_P[i]);
-
+        bn_null(vars_in_fp[i]);
+        bn_new(vars_in_fp[i]);
     }
     for(int i = 0; i < 3; i++) {
-        bn_null(var_in_P[i]);
-        bn_new(var_in_P[i]);
+        bn_null(vars_in_fp[i]);
+        bn_new(vars_in_fp[i]);
     }
-    bn_copy(var_in_P[0], hash_val);  // var[0] = hash_val
+    bn_copy(vars_in_fp[0], hash_val);  // var[0] = hash_val
 
     // 初始化coeff、var_in_P、var_in_N 为 0
-    for(int i = 0; i < mat_size; i++) for (int j = 0; j < mat_size + 1; j++) bn_set_dig(coeff[i][j], 0);
-    for(int i = 2; i < 5; i++) bn_set_dig(var_in_P[i], 0);
-    for(int i = 0; i < 3; i++) bn_set_dig(var_in_N[i], 0);
+    for(int i = 0; i < mat_size; i++) for (int j = 0; j < mat_size + 1; j++) bn_set_dig(linear_eqs[i][j], 0);
+    for(int i = 2; i < 5; i++) bn_set_dig(vars_in_fp[i], 0);
+    for(int i = 0; i < 3; i++) bn_set_dig(vars_in_fn[i], 0);
     // 验证是否满足
-    bn_set_dig(var_in_P[0], bn_get_bit(hash_val, 0));
+    bn_set_dig(vars_in_fp[0], bn_get_bit(hash_val, 0));
     for (int round = 0; round < 256; round++){
         // printf("hello3\n");
         for (int j = 0; j < mat_size; ++j)
             for (int k = 0; k < mat_size + 1; ++k)
-                bn_set_dig(coeff[j][k], 0);
+                bn_set_dig(linear_eqs[j][k], 0);
         if(round == 0) {
-            CoeffCal(coeff, coeffs_p, var_in_P, 1, 4, 6, p, 0, 1, 62, 1, 1);
-            // printf("hello5\n");
-            // printCoeffCal(coeff, 4, 5);
+            params->coeffs = coeffs_p;
+            params->vars = vars_in_fp;
+            params->len_vars_in = 1;
+            params->len_vars_out = 4;
+            params->coeffs_num = 6;
+            params->modulus = p;
+            params->init_pos = 0;
+            params->opt_bit = 1;
+            params->degree = 1;
+            params->len_monomials_low = 1;
+            // wb_implicit_sm2_genlinear(linear_eqs, coeffs_p, vars_in_fp, 1, 4, 6, p, 0, 1, 1, 1);
+            wb_implicit_sm2_genlinear(linear_eqs, params);
         }
         else if(round < 255) {
-            bn_set_dig(var_in_P[4], bn_get_bit(hash_val, round));
-            CoeffCal(coeff, coeffs_p, var_in_P, 5, 4, 130, p, 24 + 520 * (round - 1), 1, 62, 3, 20);
+            bn_set_dig(vars_in_fp[4], bn_get_bit(hash_val, round));
+            params->coeffs = coeffs_p;
+            params->vars = vars_in_fp;
+            params->len_vars_in = 5;
+            params->len_vars_out = 4;
+            params->coeffs_num = 130;
+            params->modulus = p;
+            params->init_pos=24 + 520 * (round - 1);
+            params->opt_bit = 1;
+            params->degree = 3;
+            params->len_monomials_low = 20;
+            wb_implicit_sm2_genlinear(linear_eqs, params);            
         }
         else if(round == 255){
-            bn_set_dig(var_in_P[4], bn_get_bit(hash_val, round));
+            bn_set_dig(vars_in_fp[4], bn_get_bit(hash_val, round));
+            params->coeffs = coeffs_p;
+            params->vars = vars_in_fp;
+            params->len_vars_in = 5;
+            params->len_vars_out = 3;
+            params->coeffs_num = 110;
+            params->modulus = p;
             // 132104 = 24 + 520*254
-            CoeffCal(coeff, coeffs_p, var_in_P, 5, 3, 110, p, 132104, 1, 62, 3, 20);
+            params->init_pos=132104;
+            params->opt_bit = 1;
+            params->degree = 3;
+            params->len_monomials_low = 20;
+            wb_implicit_sm2_genlinear(linear_eqs, params);
         }
-        GaussElim(coeff, p);
+        wb_implicit_sm2_solv(linear_eqs, p);
 
         // 输出每一轮的输出值到var_in_P
         for(int i = 0; i < 4; i++)
-            bn_copy(var_in_P[i], coeff[i][mat_size]);
+            bn_copy(vars_in_fp[i], linear_eqs[i][mat_size]);
 
         // 输出中间值
         if(PRINT_LOG && (round == 255 || round == 0)){
             printf("output variables obtained in round %d (input Bit_in: %d)\n", round, bn_get_bit(hash_val, round));
             if(round == 0){
                 printf(" - x: ");
-                bn_print(var_in_P[0]);
-                printf(" - y: ", var_in_P[1]);
-                bn_print(var_in_P[1]);
-                printf(" - ka: ", var_in_P[2]);
-                bn_print(var_in_P[2]);
-                printf(" - m: ", var_in_P[3]);
-                bn_print(var_in_P[3]);
+                bn_print(vars_in_fp[0]);
+                printf(" - y: ", vars_in_fp[1]);
+                bn_print(vars_in_fp[1]);
+                printf(" - ka: ", vars_in_fp[2]);
+                bn_print(vars_in_fp[2]);
+                printf(" - m: ", vars_in_fp[3]);
+                bn_print(vars_in_fp[3]);
             }
             if(round == 255){
                 printf(" - x: ");
-                bn_print(var_in_P[0]);
-                printf(" - ka: ", var_in_P[1]);
-                bn_print(var_in_P[1]);
-                printf(" - m: ", var_in_P[2]);
-                bn_print(var_in_P[2]);
+                bn_print(vars_in_fp[0]);
+                printf(" - ka: ", vars_in_fp[1]);
+                bn_print(vars_in_fp[1]);
+                printf(" - m: ", vars_in_fp[2]);
+                bn_print(vars_in_fp[2]);
             }
         }
     }
-    int I[3] = {0};
-    for(int J = 124; J < 125; J++){
+    int overflows[3] = {0};
+    for(int J = 0; J < 125; J++){
         int X = list_overflows[J];
         for(int i = 0; i < 3; i++){
-            I[i] = X%5;
-            I[i] = 4;
+            overflows[i] = X%5;
             X /= 5;
         }
         for (int i = 0; i < mat_size; i++)
             for (int j = 0; j < mat_size + 1; j++)
-                bn_set_dig(coeff[i][j], 0);
+                bn_set_dig(linear_eqs[i][j], 0);
         // 消除偏差
         for (int i = 0; i < 3; i++){
-            bn_mul_dig(temp, p, I[i]);
-            bn_add(var_in_N[i], var_in_P[i], temp);
+            bn_mul_dig(temp, p, overflows[i]);
+            bn_add(vars_in_fn[i], vars_in_fp[i], temp);
         }
         if (PRINT_LOG)
         {
-            printf("J=%d, (%d, %d, %d)\n", J, I[0], I[1], I[2]);
-            bn_debug(" - x: ", var_in_N[0]);
-            bn_debug(" - ka: ", var_in_N[1]);
-            bn_debug(" - m: ", var_in_N[2]);
+            printf("J=%d, (%d, %d, %d)\n", J, overflows[0], overflows[1], overflows[2]);
+            bn_debug(" - x: ", vars_in_fn[0]);
+            bn_debug(" - ka: ", vars_in_fn[1]);
+            bn_debug(" - m: ", vars_in_fn[2]);
         }
-        CoeffCal(coeff, coeffs_n, var_in_N, 3, 2, 6, n, 0, 0, 62, 1, 1);
-        GaussElim(coeff, n);
+        params->coeffs = coeffs_n;
+        params->vars = vars_in_fn;
+        params->len_vars_in = 3;
+        params->len_vars_out = 2;
+        params->coeffs_num = 6;
+        params->modulus = n;
+        params->init_pos=0;
+        params->opt_bit = 0;
+        params->degree = 1;
+        params->len_monomials_low = 1;
+        wb_implicit_sm2_genlinear(linear_eqs, params);
+        // wb_implicit_sm2_genlinear(linear_eqs, coeffs_n, vars_in_fn, 3, 2, 6, n, 0, 0, 1, 1);
+        wb_implicit_sm2_solv(linear_eqs, n);
        if(PRINT_LOG){
-           bn_debug(" - r: ", coeff[0][mat_size]);
-           bn_debug(" - s: ", coeff[1][mat_size]);
+           bn_debug(" - r: ", linear_eqs[0][mat_size]);
+           bn_debug(" - s: ", linear_eqs[1][mat_size]);
        }
         
-        if (cp_sm2_ver(coeff[0][mat_size], coeff[1][mat_size], msg, len_msg, hash, q) == TRUE){
+        if (cp_sm2_ver(linear_eqs[0][mat_size], linear_eqs[1][mat_size], msg, len_msg, hash, q) == TRUE){
 #ifdef PRINT_GUESSES
-            printf("(%d,%d,%d),\n", I[0],I[1],I[2]);
+            printf("(%d,%d,%d),\n", overflows[0],overflows[1],overflows[2]);
 #endif
-            bn_copy(r, coeff[0][mat_size]);
-            bn_copy(s, coeff[1][mat_size]);
+            bn_copy(r, linear_eqs[0][mat_size]);
+            bn_copy(s, linear_eqs[1][mat_size]);
             return RLC_OK;
         }
     }
@@ -412,7 +478,7 @@ int main(void) {
 
     bn_t d, r, s;
     ec_t q;
-    const uint8_t m[32] = {
+    uint8_t m[32] = {
         0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
         0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
     };
@@ -432,7 +498,7 @@ int main(void) {
     ec_mul_gen(q, d);
     
     // 签名
-    if(SM2_256_sign(r, s, m, sizeof(m), 1, q) != RLC_OK){
+    if(wb_implicit_sm2_sign(r, s, m, sizeof(m), 1, q) != RLC_OK){
         printf("sign failed! \n");
         core_clean();
         return 1;
