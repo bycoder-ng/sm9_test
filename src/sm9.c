@@ -3636,7 +3636,7 @@ int wb_sm9_genT(fp12_t T1[256], ep_t T2[256], fp12_t T3[256], ep_t T4[256],  con
 
 	// A1: g = e(P1, Ppubs)
 	sm9_pairing(g, key->Ppubs, SM9_P1);
-	ep_print(key->ds);
+	// ep_print(key->ds);
 
 	bn_set_dig(tmp, 1);
 	for (size_t i = 0; i < 256; i++)
@@ -3772,7 +3772,7 @@ int wb_sm9_sign_finish(SM9_SIGN_CTX *ctx, fp12_t T1[256], ep_t T2[256], ep_t T4[
 	// 测试sm_do_sign性能
 	// PERFORMANCE_TEST_NEW("sm9_do_sign", sm9_do_sign(key, &ctx->sm3_ctx, &signature));
 
-	PERFORMANCE_TEST_1("wb_sm9_do_sign", wb_sm9_do_sign(T1, T2, T4, &ctx->sm3_ctx, &signature), 100);
+	PERFORMANCE_TEST_2("wb_sm9_do_sign", wb_sm9_do_sign(T1, T2, T4, &ctx->sm3_ctx, &signature));
 	// 签名
 	if (wb_sm9_do_sign(T1, T2, T4, &ctx->sm3_ctx, &signature) != 1) {
 		error_print();
