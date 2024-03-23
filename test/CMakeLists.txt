@@ -98,6 +98,7 @@ endif(WITH_BN)
 
 # add module : test_sm9_sign.c
 ADD_MODULE(sm9_sign)
+ADD_MODULE(wb_sm9_sign)
 #
 ## add module : test_sm9_encrypt.c
 #ADD_MODULE(sm9_encrypt)
