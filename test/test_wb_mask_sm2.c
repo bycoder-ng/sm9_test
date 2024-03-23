@@ -7,7 +7,7 @@
  */
 
 #include "relic.h"
-
+#include "debug.h"
 /*============================================================================*/
 /* Public definitions                                                         */
 /*============================================================================*/
@@ -148,6 +148,7 @@ int wb_mask_ecdsa_sig(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t T1[2
                         } else {
                             bn_read_bin(e, msg, len);
                         }
+                        PERFORMANCE_TEST_1("wb_mask_ecdsa_sig_with_hash", wb_mask_ecdsa_sig_with_hash(r, s, e, T1, T2, T3), 3000);
                         wb_mask_ecdsa_sig_with_hash(r, s, e, T1, T2, T3);
                     }
     RLC_CATCH_ANY {

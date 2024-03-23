@@ -1,6 +1,6 @@
 #pragma once
-#ifndef DEBUG_H
-#define DEBUG_H
+#ifndef PERFORMANCE_TEST_H
+#define PERFORMANCE_TEST_H
 #include <time.h>
 #define SECOND_TEST 3
 time_t begin_t, end_t;
@@ -8,15 +8,9 @@ size_t count_t;
 double time_used;
 size_t second_t;
 
-// 来自GmSSL，用于输出错误信息
-#define DEBUG 1
-
-#define error_print() \
-	do { if (DEBUG) fprintf(stderr, "%s:%d:%s():\n",__FILE__, __LINE__, __func__); } while (0)
-
 #if 1
-// 测试性能
-#define PERFORMANCE_TEST(prestr, func, times) begin_t = clock();   \
+// 测试性能1：测试运行times次所花的时间
+#define PERFORMANCE_TEST_1(prestr, func, times) begin_t = clock();   \
 	count_t = times;                                               \
 	while (count_t)                                                \
 	{                                                              \
@@ -24,12 +18,9 @@ size_t second_t;
 		count_t-=1;                                                \
 	}                                                              \
 	end_t = clock();                                               \
-	printf("%s, run %d times, total time: %f s, one time: %f s\n", \
-       	   prestr, times, 1.0*(end_t-begin_t)/CLOCKS_PER_SEC, 1.0*(end_t-begin_t)/CLOCKS_PER_SEC/times)
-#else
-	#define PERFORMANCE_TEST(prestr, func, times) {}
+	printf("%s run %d times in %.3f s, per second run %.3f times, each run takes %.3f ms\n", \
+       	   prestr, times, 1.0*(end_t-begin_t)/CLOCKS_PER_SEC, times/(1.0*(end_t-begin_t)/CLOCKS_PER_SEC), 1000.0*(end_t-begin_t)/CLOCKS_PER_SEC/times)
 #endif
-
 #endif
 
 /***************性能测试代码*******************/
@@ -49,7 +40,7 @@ static int run_t = 0;
 
 static void alarmed_t(int sig)
 {
-    signal(SIGALRM, alarmed_t); 
+    signal(SIGALRM, alarmed_t);
     run_t = 0;
 }
 
@@ -81,8 +72,8 @@ static double TIME_F(int s)
     return ret;
 }
 
-// 测试性能
-#define PERFORMANCE_TEST_NEW(prestr, func) begin_t = clock();                 \
+// 测试性能2：SECOND_TEST秒内func执行的次数
+#define PERFORMANCE_TEST_2(prestr, func)                                      \
 	count_t = 0;                                                              \
 	second_t =  SECOND_TEST;                                                  \
 	time_used = 0.0;                                                          \
@@ -94,4 +85,18 @@ static double TIME_F(int s)
 	    func;                                                                 \
     }                                                                         \
 	time_used = TIME_F(STOP);                                                 \
-	printf("%s run %d times in %.2fs, per second run %d times, each run takes %.2f ms\n", prestr, count_t, time_used, count_t/second_t, 1000.0/(count_t/second_t));
+	printf("%s run %d times in %.3fs, per second run %.3f times, each run takes %.3f ms\n", prestr, count_t, time_used, count_t/time_used, 1000.0/(count_t/time_used));
+
+// 测试性能3：run_time秒内func执行的次数
+#define PERFORMANCE_TEST_3(prestr, func, run_time)                            \
+	count_t = 0;                                                              \
+	time_used = 0.0;                                                          \
+	signal(SIGALRM,alarmed_t);                                                \
+	alarm(run_time);                                                          \
+	run_t=1;                                                                  \
+	TIME_F(START);                                                            \
+    for(count_t=0;run_t&&count_t<0x7fffffff;count_t++){                       \
+	    func;                                                                 \
+    }                                                                         \
+	time_used = TIME_F(STOP);                                                 \
+	printf("%s run %d times in %.3fs, per second run %.3f times, each run takes %.3f ms\n", prestr, count_t, time_used, count_t/time_used, 1000.0/(count_t/time_used));

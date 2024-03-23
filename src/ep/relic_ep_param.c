@@ -1552,6 +1552,9 @@ void ep_param_print(void) {
         case BN_P256:
             util_banner("Curve BN-P256:", 0);
             break;
+        case SM2_P256:
+            util_banner("Curve SM2-P256:", 0);
+            break;
         case SM9_P256:
             util_banner("Curve SM9-P256:", 0);
             break;
