@@ -24,8 +24,11 @@ void GFLinearSolver(bn_t linear_eqs[mat_size][mat_size + 1], const bn_t p){
 
     bn_new(inv);
     bn_new(tmp);
-
-    bn_mod_inv(inv, linear_eqs[mat_size - 1][mat_size - 1], p);
+    if(bn_cmp_dig(linear_eqs[mat_size - 1][mat_size - 1], 0) == 0){
+        bn_set_dig(inv, 0);
+    }else{
+        bn_mod_inv(inv, linear_eqs[mat_size - 1][mat_size - 1], p);
+    }
     bn_mul(linear_eqs[mat_size - 1][mat_size], linear_eqs[mat_size - 1][mat_size], inv);
     bn_mod(linear_eqs[mat_size - 1][mat_size], linear_eqs[mat_size - 1][mat_size], p);
     for (int i = mat_size - 2; i >= 0; --i){
@@ -37,7 +40,12 @@ void GFLinearSolver(bn_t linear_eqs[mat_size][mat_size + 1], const bn_t p){
             bn_sub(linear_eqs[i][mat_size], linear_eqs[i][mat_size], tmp);
             bn_mod(linear_eqs[i][mat_size], linear_eqs[i][mat_size], p);
         }
-        bn_mod_inv(inv, linear_eqs[i][i], p);
+        if(bn_cmp_dig(linear_eqs[i][i], 0) == 0){
+            bn_set_dig(inv, 0);
+        }else{
+            bn_mod_inv(inv, linear_eqs[i][i], p);
+        }
+
         bn_mul(linear_eqs[i][mat_size], linear_eqs[i][mat_size], inv);
         bn_mod(linear_eqs[i][mat_size], linear_eqs[i][mat_size], p);
     }
@@ -77,6 +85,9 @@ void wb_implicit_sm2_solv(bn_t linear_eqs[mat_size][mat_size + 1], const bn_t p)
                     bn_copy(linear_eqs[target][i], tmp);
                 }
 
+            if(bn_cmp_dig(linear_eqs[k][k], 0) == 0){
+                printf("00000000\n");
+            }
             bn_mod_inv(inv, linear_eqs[k][k], p);
             bn_mul(scale, linear_eqs[i][k], inv);
             bn_mod(scale, scale, p);
@@ -329,7 +340,6 @@ int wb_implicit_sm2_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, e
     // 验证是否满足
     bn_set_dig(vars_in_fp[0], bn_get_bit(hash_val, 0));
     for (int round = 0; round < 256; round++){
-        // printf("hello3\n");
         for (int j = 0; j < mat_size; ++j)
             for (int k = 0; k < mat_size + 1; ++k)
                 bn_set_dig(linear_eqs[j][k], 0);
@@ -359,7 +369,7 @@ int wb_implicit_sm2_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, e
             params->opt_bit = 1;
             params->degree = 3;
             params->len_monomials_low = 20;
-            wb_implicit_sm2_genlinear(linear_eqs, params);            
+            wb_implicit_sm2_genlinear(linear_eqs, params);
         }
         else if(round == 255){
             bn_set_dig(vars_in_fp[4], bn_get_bit(hash_val, round));
@@ -376,7 +386,10 @@ int wb_implicit_sm2_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, e
             params->len_monomials_low = 20;
             wb_implicit_sm2_genlinear(linear_eqs, params);
         }
+
+
         wb_implicit_sm2_solv(linear_eqs, p);
+
 
         // 输出每一轮的输出值到var_in_P
         for(int i = 0; i < 4; i++)
@@ -437,10 +450,13 @@ int wb_implicit_sm2_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, e
         params->opt_bit = 0;
         params->degree = 1;
         params->len_monomials_low = 1;
+
         wb_implicit_sm2_genlinear(linear_eqs, params);
         // wb_implicit_sm2_genlinear(linear_eqs, coeffs_n, vars_in_fn, 3, 2, 6, n, 0, 0, 1, 1);
+
         wb_implicit_sm2_solv(linear_eqs, n);
-       if(PRINT_LOG){
+
+        if(PRINT_LOG){
            bn_debug(" - r: ", linear_eqs[0][mat_size]);
            bn_debug(" - s: ", linear_eqs[1][mat_size]);
        }
@@ -458,6 +474,7 @@ int wb_implicit_sm2_sign(bn_t r, bn_t s, uint8_t msg[], int len_msg, int hash, e
     return RLC_ERR;
 }
 
+#include "debug.h"
 int main(void) {
     // 为参数分配空间
     if (core_init() != RLC_OK) {
@@ -503,6 +520,7 @@ int main(void) {
         core_clean();
         return 1;
     }
+//    PERFORMANCE_TEST_1("wb_implicit_sm2_sign", wb_implicit_sm2_sign(r, s, m, sizeof(m), 1, q), 1000);
     if(cp_sm2_ver(r, s, m, sizeof(m), 1, q) == 1){
         printf("verify success!\n");
     }else{
