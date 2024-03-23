@@ -1,0 +1,1 @@
+cd build && cmake .. && make -j12 && ./bin/test_wb_sm9_sign

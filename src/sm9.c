@@ -3792,7 +3792,7 @@ int wb_sm9_sign_finish(SM9_SIGN_CTX *ctx, fp12_t T1[256], ep_t T2[256], ep_t T4[
 	return 1;
 }
 
-int wb_sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
+int wb_sm9_do_verify(fp12_t T3[256], const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 	const SM3_CTX *sm3_ctx, const SM9_SIGNATURE *sig)
 {	
 	bn_t h1,h2;
@@ -3833,12 +3833,31 @@ int wb_sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 	ep_new(SM9_P1);
 	g1_get_gen(SM9_P1);
 
-	// B1: check h in [1, N-1]
+	uint8_t hbuf[32];
+	fp12_t u1;
+	fp12_null(u1);
+	fp12_new(u1);
 
+	fp12_set_dig(u1, 1);
+	// B1: check h in [1, N-1]
+	bn_write_bin(hbuf, 32, sig->h);
+	bn_print(sig->h);
+	for (size_t i = 0; i < 32; i++)
+	{
+		printf("%x", hbuf[i]);
+	}
+	for (size_t i = 0; i < 32; i++)
+	{
+		for (size_t j = 0; j < 8; j++)
+		{
+			if((hbuf[i]>>j) & 1){
+				fp12_mul(u1, u1, T3[i]);
+			}
+		}
+	}
 	// B2: check S in G1
 
 	// B3: g = e(P1, Ppubs)
-
 	sm9_pairing(g, mpk->Ppubs, SM9_P1);
 	// B4: t = g^h
 	fp12_pow(t, g, sig->h);
@@ -3853,17 +3872,16 @@ int wb_sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 
 	// B7: u = e(S, P)
 	sm9_pairing(u, P, sig->S);
-
+	fp12_inv_t(u1, u1);
+	fp12_mul(u, u, u1);
 
 	// B8: w = u * t
 	fp12_mul_t(w, u, t);
 	//sm9_fp12_to_bytes(w, wbuf);
 	fp12_write_bin(wbuf, 32*12, w, 0);
-
 	for(int i = 0;i<384;i++){
 		fubw[(11-i/32)*32+i%32] = wbuf[i];
 	}
-
 	// B9: h2 = H2(M || w, N), check h2 == h
 	sm3_update(&ctx, fubw, sizeof(fubw));
 	tmp_ctx = ctx;
@@ -3874,6 +3892,8 @@ int wb_sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 	sm9_fn_from_hash(h2, Ha);
 
 	if (bn_cmp(h2, sig->h) != 0) {
+		bn_print(h2);
+		bn_print(sig->h);
 		return 0;
 	}
 
@@ -3889,7 +3909,32 @@ int wb_sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 	return 1;
 }
 
+int wb_sm9_verify_finish(fp12_t T3[256], SM9_SIGN_CTX *ctx, const uint8_t *sig, size_t siglen,
+	const SM9_SIGN_KEY *mpk, const char *id, size_t idlen)
+{
+	int ret;
+	SM9_SIGNATURE signature;
+	bn_null(signature.h);
+	bn_new(signature.h);
+	ep_null(signature.S);
+	ep_new(signature.S);
 
+	if (sm9_signature_from_der(&signature, &sig, &siglen) != 1
+		|| asn1_length_is_zero(siglen) != 1) {
+		error_print();
+		return -1;
+	}
+
+	if ((ret = wb_sm9_do_verify(T3, mpk, id, idlen, &ctx->sm3_ctx, &signature)) < 0) {
+		error_print();
+		return -1;
+	}
+	//printf("\nsignature.h2 is :\n");
+	//bn_print(signature.h);
+	bn_free(signature.h);
+	ep_free(signature.S);
+	return ret;
+}
 // ----------------- wb_sm9_sign end -------------------
 
 

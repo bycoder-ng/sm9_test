@@ -39,7 +39,7 @@
 #include <unistd.h>
 #include <signal.h>
 
-int test_sm9_sign_and_ver(){
+int test_wb_sm9_sign_and_ver(){
     const char *id = "Alice";
     // data = "Chinese IBS standard"
     uint8_t data[20] = {0x43, 0x68, 0x69, 0x6E, 0x65, 0x73, 0x65, 0x20, 0x49, 0x42, 0x53, 0x20, 0x73, 0x74, 0x61, 0x6E, 0x64, 0x61, 0x72, 0x64};
@@ -84,10 +84,10 @@ int test_sm9_sign_and_ver(){
     
     format_bytes(stdout, 0, 0, "signature", sig, siglen);
 
-    // sm9_verify_init(&ctx);
-    // sm9_verify_update(&ctx, data, datalen);
-    // if (sm9_verify_finish(&ctx, sig, siglen, &sign_key,(char *)id, idlen) != 1) goto err; ++j;
-    // format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
+    sm9_verify_init(&ctx);
+    sm9_verify_update(&ctx, data, datalen);
+    if (wb_sm9_verify_finish(T3, &ctx, sig, siglen, &sign_key, (char *)id, idlen) != 1) goto err; ++j;
+    format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
 
     sign_master_key_free(&sign_master);
     sign_user_key_free(&sign_key);
@@ -117,7 +117,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    test_sm9_sign_and_ver();
+    test_wb_sm9_sign_and_ver();
 
     core_clean();
 
