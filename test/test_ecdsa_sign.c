@@ -18,7 +18,10 @@ static int ecdsa(void) {
     bn_t d, r, s;
     ec_t q;
     uint8_t m[32] = { 0, 1, 2, 3, 4 }, h[RLC_MD_LEN];
-
+    uint8_t hash[32] = {
+            0xbd,  0xff,  0xd7,  0xef,  0x85,  0x4a,  0xcc,  0x2a,  0xf8,  0x1b,  0xe6,  0x51,  0xc4,  0xec,  0xb0,  0x4e,
+            0x61,  0x13,  0x64,  0xec,  0x3,  0x34,  0xf8,  0x74,  0x6b,  0x45,  0xf6,  0xdf,  0x2a,  0x8d,  0xa2,  0xb3
+    };
     bn_null(d);
     bn_null(r);
     bn_null(s);
@@ -32,15 +35,15 @@ static int ecdsa(void) {
     // 生成公私钥
     cp_ecdsa_gen(d, q);
 
-    PERFORMANCE_TEST_1("cp_ecdsa_sig", cp_ecdsa_sig(r, s, m, sizeof(m), 1, d), 3000);
+    PERFORMANCE_TEST_1("cp_ecdsa_sig", cp_ecdsa_sig(r, s, hash, sizeof(hash), 1, d), 3000);
 
     // 签名
-    if(cp_ecdsa_sig(r, s, m, sizeof(m), 0, d) != RLC_OK){
+    if(cp_ecdsa_sig(r, s, hash, sizeof(hash), 1, d) != RLC_OK){
         printf("签名过程出错！\n");
         core_clean();
         return 1;
     }
-    if(cp_ecdsa_ver(r, s, m, sizeof(m), 0, q) == 1){
+    if(cp_ecdsa_ver(r, s, hash, sizeof(hash), 1, q) == 1){
         printf("verify success!\n");
     }else{
         printf("verify failed！\n");
