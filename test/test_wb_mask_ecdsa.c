@@ -8,6 +8,8 @@
 
 #include "relic.h"
 #include "debug.h"
+#include <pthread.h>
+#include <omp.h>
 /*============================================================================*/
 /* Public definitions                                                         */
 /*============================================================================*/
@@ -312,6 +314,39 @@ int main(void) {
     wb_mask_ecdsa_genT(T1, T2, T3, g1, k, u, d_inv);
     PERFORMANCE_TEST_1("wb_mask_ecdsa_genT", wb_mask_ecdsa_genT(T1, T2, T3, g1, k, u, d_inv), 100);
     
+    // 多线程测试
+#if 1
+    size_t count = 6000;
+    size_t threads[] = {1, 2, 4, 8};
+    size_t len_threads = 4;
+    bn_t rs[count], ss[count], e;
+    for (size_t i = 0; i < count; i++)
+    {
+        bn_null(rs[i]);
+        bn_null(ss[i]);
+        bn_new(rs[i]);
+        bn_new(ss[i]);
+    }
+    bn_null(e);
+    bn_new(e);
+    bn_read_bin(e, hash, sizeof(hash));
+
+    double begin, end;
+    for (size_t num_thread = 0; num_thread < len_threads; num_thread++)
+    {
+        begin = omp_get_wtime();
+        #pragma omp parallel for num_threads(threads[num_thread])
+        for (size_t i = 0; i < count; i++)
+        {
+            wb_mask_ecdsa_sig_with_hash(rs[i], ss[i], e, T1, T2, T3);
+        }
+        end = omp_get_wtime();
+        // printf("begin: %.2f, end: %.2f\n", begin, end);
+        printf("threads num %d: run %d times in %.2f s, per second run %.2f times, each takes %.2f s\n", \
+            threads[num_thread], count, 1.0*(end-begin), 1.0*count/(end-begin), 1.0*(end-begin)/count);
+    }
+#endif
+
     // 签名
     if(wb_mask_ecdsa_sig(r, s, hash, sizeof(hash), 1, T1, T2, T3) != RLC_OK){
         printf("签名过程出错！\n");
