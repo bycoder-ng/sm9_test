@@ -342,7 +342,7 @@ int main(void) {
         }
         end = omp_get_wtime();
         // printf("begin: %.2f, end: %.2f\n", begin, end);
-        printf("threads num %d: run %d times in %.2f s, per second run %.2f times, each takes %.2f s\n", \
+        printf("wb_mask_ecdsa_sig_with_hash threads num %d: run %d times in %.2f s, per second run %.2f times, each takes %.2f s\n", \
             threads[num_thread], count, 1.0*(end-begin), 1.0*count/(end-begin), 1.0*(end-begin)/count);
     }
 #endif

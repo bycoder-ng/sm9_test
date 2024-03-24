@@ -1,5 +1,5 @@
-#rm -rf build && mkdir build && cd build && cmake .. && make -j12
-cd build && cmake .. && make -j12
+rm -rf build && mkdir build && cd build && cmake .. && make -j12
+# cd build && cmake .. && make -j12
 
 ./bin/test_ecdsa_sign
 ./bin/test_sm2_sign
