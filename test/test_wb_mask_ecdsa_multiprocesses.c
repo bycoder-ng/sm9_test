@@ -236,38 +236,10 @@ int test_processes_new(int num_run, int num_processes, void (*run)(int, size_t, 
     }
     gettimeofday(&t1, NULL);
     float total_time = t1.tv_sec - t0.tv_sec + 1E-6 * (t1.tv_usec - t0.tv_usec);
-    printf("%d processes do %d jobs in %.2f seconds, per second do %.2f times\n", num_processes, num_run, total_time, num_run/total_time);
+    printf("wb_mask_ecdsa_sig_with_hash %d processes do %d jobs in %.2f seconds, per second do %.2f times\n", num_processes, num_run, total_time, num_run/total_time);
     return 0;
 }
 
-// int main(int argc, char *argv[]) {
-//     if (core_init() != RLC_OK) {
-//         core_clean();
-//         return 1;
-//     }
-
-//     if (pc_param_set_any() != RLC_OK) {
-//         RLC_THROW(ERR_NO_CURVE);
-//         core_clean();
-//         return 0;
-//     }
-
-//     sm9_init();
-
-//     init_pairing_input();  
-
-//     printf("test_multiprocess_pairing: \n");
-//     int num_run = 2000;
-//     test_processes_new(num_run, 1, run_pairing);
-//     test_processes_new(num_run, 2, run_pairing);
-//     test_processes_new(num_run, 4, run_pairing);
-//     test_processes_new(num_run, 8, run_pairing);
-//     test_processes_new(num_run, 12,run_pairing);
-
-//     core_clean();
-
-//     return 0;
-// }
 int wb_mask_ecdsa_ver(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t q, ec_t g1) {
     bn_t n, k, e, v;
     ec_t p;
