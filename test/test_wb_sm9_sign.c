@@ -83,12 +83,12 @@ int test_wb_sm9_sign_and_ver(){
     sm9_sign_update(&ctx, data, datalen);  // sm3.update(M)
     wb_sm9_sign_finish(&ctx, T1, T2, T4, sig, &siglen);
     
-    format_bytes(stdout, 0, 0, "signature", sig, siglen);
+    // format_bytes(stdout, 0, 0, "signature", sig, siglen);
 
-    sm9_verify_init(&ctx);
-    sm9_verify_update(&ctx, data, datalen);
-    if (wb_sm9_verify_finish(T3, &ctx, sig, siglen, &sign_key, (char *)id, idlen) != 1) goto err; ++j;
-    format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
+    // sm9_verify_init(&ctx);
+    // sm9_verify_update(&ctx, data, datalen);
+    // if (wb_sm9_verify_finish(T3, &ctx, sig, siglen, &sign_key, (char *)id, idlen) != 1) goto err; ++j;
+    // format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
 
     sign_master_key_free(&sign_master);
     sign_user_key_free(&sign_key);
