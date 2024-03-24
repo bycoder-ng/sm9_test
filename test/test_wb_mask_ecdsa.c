@@ -254,11 +254,7 @@ int main(void) {
     }
 
     // 为参数设置具体的值
-    if(ec_param_set_any() != RLC_OK){
-        printf("参数set失败！\n");
-        core_clean();
-        return 1;
-    }
+    ep_param_set(NIST_P256);
 
     int code = RLC_ERR;
     bn_t d, r, s, u, d_inv, n;
@@ -266,6 +262,10 @@ int main(void) {
     uint8_t m[5] = { 0, 1, 2, 3, 4 }, h[RLC_MD_LEN];
     ec_t T1[256];
     bn_t T2[256], T3[256], k[256];
+    uint8_t hash[32] = {
+            0xbd,  0xff,  0xd7,  0xef,  0x85,  0x4a,  0xcc,  0x2a,  0xf8,  0x1b,  0xe6,  0x51,  0xc4,  0xec,  0xb0,  0x4e,
+            0x61,  0x13,  0x64,  0xec,  0x3,  0x34,  0xf8,  0x74,  0x6b,  0x45,  0xf6,  0xdf,  0x2a,  0x8d,  0xa2,  0xb3
+    };
 
     bn_null(d);
     bn_null(r);
@@ -310,20 +310,22 @@ int main(void) {
 
     // 生成T1，T2，T3，g1=[u^-1]G
     wb_mask_ecdsa_genT(T1, T2, T3, g1, k, u, d_inv);
-
+    PERFORMANCE_TEST_1("wb_mask_ecdsa_genT", wb_mask_ecdsa_genT(T1, T2, T3, g1, k, u, d_inv), 100);
+    
     // 签名
-    if(wb_mask_ecdsa_sig(r, s, m, sizeof(m), 0, T1, T2, T3) != RLC_OK){
+    if(wb_mask_ecdsa_sig(r, s, hash, sizeof(hash), 1, T1, T2, T3) != RLC_OK){
         printf("签名过程出错！\n");
         core_clean();
         return 1;
     }
-    if(wb_mask_ecdsa_ver(r, s, m, sizeof(m), 0, q, g1) == 1){
+    
+    if(wb_mask_ecdsa_ver(r, s, hash, sizeof(hash), 1, q, g1) == 1){
         printf("verify success!\n");
     }else{
         printf("verify failed！\n");
     }
 
-    end:
+end:
     bn_free(d);
     bn_free(r);
     bn_free(s);
