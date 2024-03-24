@@ -495,9 +495,9 @@ int main(void) {
 
     bn_t d, r, s;
     ec_t q;
-    uint8_t m[32] = {
-        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
-        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+    uint8_t hash[32] = {
+            0xbd,  0xff,  0xd7,  0xef,  0x85,  0x4a,  0xcc,  0x2a,  0xf8,  0x1b,  0xe6,  0x51,  0xc4,  0xec,  0xb0,  0x4e,
+            0x61,  0x13,  0x64,  0xec,  0x3,  0x34,  0xf8,  0x74,  0x6b,  0x45,  0xf6,  0xdf,  0x2a,  0x8d,  0xa2,  0xb3
     };
     bn_null(d);
     bn_null(r);
@@ -515,13 +515,13 @@ int main(void) {
     ec_mul_gen(q, d);
     
     // 签名
-    if(wb_implicit_sm2_sign(r, s, m, sizeof(m), 1, q) != RLC_OK){
+    if(wb_implicit_sm2_sign(r, s, hash, sizeof(hash), 1, q) != RLC_OK){
         printf("sign failed! \n");
         core_clean();
         return 1;
     }
-//    PERFORMANCE_TEST_1("wb_implicit_sm2_sign", wb_implicit_sm2_sign(r, s, m, sizeof(m), 1, q), 1000);
-    if(cp_sm2_ver(r, s, m, sizeof(m), 1, q) == 1){
+   PERFORMANCE_TEST_1("wb_implicit_sm2_sign", wb_implicit_sm2_sign(r, s, hash, sizeof(hash), 1, q), 1);
+    if(cp_sm2_ver(r, s, hash, sizeof(hash), 1, q) == 1){
         printf("verify success!\n");
     }else{
         printf("verify failed!\n");
