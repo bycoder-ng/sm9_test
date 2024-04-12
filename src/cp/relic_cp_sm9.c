@@ -21,7 +21,7 @@
  * or <https://www.apache.org/licenses/>.
  */
 
-#include "sm9.h"
+#include "relic.h"
 #include "../test/debug.h"
 
 // for H1() and H2()
@@ -29,7 +29,8 @@
 static const sm9_bn_t SM9_ONE = {1,0,0,0,0,0,0,0};
 static const sm9_barrett_bn_t SM9_MU_N_MINUS_ONE = {0xdfc97c31, 0x74df4fd4, 0xc9c073b0, 0x9c95d85e, 0xdcd1312c, 0x55f73aeb, 0xeb5759a6, 0x67980e0b, 0x00000001};
 static const sm9_bn_t SM9_N_MINUS_ONE = {0xd69ecf24, 0xe56ee19c, 0x18ea8bee, 0x49f2934b, 0xf58ec744, 0xd603ab4f, 0x02a3a6f1, 0xb6400000};
-
+static fp_t SM9_ALPHA1, SM9_ALPHA2, SM9_ALPHA3, SM9_ALPHA4, SM9_ALPHA5;
+static fp2_t SM9_BETA;
 
 void sm9_init(){
 	// beta   = 0x6c648de5dc0a3f2cf55acc93ee0baf159f9d411806dc5177f5b21fd3da24d011
@@ -78,69 +79,8 @@ void sm9_clean(){
 	fp_free(SM9_ALPHA5);
 }
 
-//把filename文件的内容读到output里面
-//FIX ME
-int read_file(uint8_t **output, size_t *output_size,char filename[]) {
-    FILE *fp = fopen(filename, "rb");
-    if (fp == NULL) {
-        printf("FILE OPEN ERROR\n");
-        return 0;
-    }
-
-    fseek(fp, 0, SEEK_END);
-    *output_size = ftell(fp);
-    fseek(fp, 0, SEEK_SET);
-
-    *output = (uint8_t *)malloc(*output_size * sizeof(uint8_t));
-    if (*output == NULL) {
-        printf("Error: failed to allocate memory\n");
-        fclose(fp);
-        return 0;
-    }
-
-    fread(*output, sizeof(uint8_t), *output_size, fp);
-    fclose(fp);
-    return 1;
-}
-
-// replace read_file
-int read_file_t(uint8_t output[],int output_size,char filename[]){
-	FILE *fp = fopen(filename, "rb");
-    if (fp == NULL) {
-        printf("FILE OPEN ERROR\n");
-        return 0;
-    }
-	size_t n_read = fread(output,sizeof(uint8_t),output_size,fp);
-	if (n_read != output_size) {
-        printf("Error: failed to read file\n");
-        fclose(fp);
-        return 0;
-    }
-	fclose(fp);
-	return 1;
-}
-
-//把output的内容写到filename文件里面
-int write_file(char filename[],uint8_t output[],int output_size){
-
-	FILE *fp=fopen(filename,"wb");
-	if(fp == NULL){
-		printf("FILE OPEN ERROR!");
-		return 0;
-	}
-	size_t n_write = fwrite(output,sizeof(uint8_t),output_size,fp);
-	if (n_write != output_size) {
-        printf("Error: failed to write file\n");
-        fclose(fp);
-        return 0;
-    }
- 	fclose(fp);
-	return 1;
-
-}
-
 //default ks
-void sign_master_key_init(SM9_SIGN_MASTER_KEY *key){
+void sm9_sign_master_key_init(SM9_SIGN_MASTER_KEY *key){
 	bn_null(key->ks);
 	bn_new(key->ks);
 	ep2_null(key->Ppubs);
@@ -152,63 +92,13 @@ void sign_master_key_init(SM9_SIGN_MASTER_KEY *key){
 }
 
 
-//set ks in binary array
-void sign_master_key_set(SM9_SIGN_MASTER_KEY *key,uint8_t ks[],int kslen){
-	bn_null(key->ks);
-	bn_new(key->ks);
-	ep2_null(key->Ppubs);
-	ep2_new(key->Ppubs);
-
-	bn_read_bin(key->ks,ks,kslen);
-	ep2_mul_gen(key->Ppubs,key->ks);
-
-	return;
-}
-
-// read ks in printable array
-void sign_master_key_read(SM9_SIGN_MASTER_KEY *key,char ks[],int kslen,int radix){
-	bn_null(key->ks);
-	bn_new(key->ks);
-	ep2_null(key->Ppubs);
-	ep2_new(key->Ppubs);
-
-	bn_read_str(key->ks,ks,kslen,radix);
-	ep2_mul_gen(key->Ppubs,key->ks);
-
-	return;
-}
-
-// random ks
-void sign_master_key_gen(SM9_SIGN_MASTER_KEY *key){
-	bn_null(key->ks);
-	bn_new(key->ks);
-	ep2_null(key->Ppubs);
-	ep2_new(key->Ppubs);
-
-	bn_t N;
-    bn_null(N);
-    bn_new(N);
-    bn_read_str(N,SM9_N,strlen(SM9_N),16);
-	bn_sub_dig(N,N,1);
-
-	bn_rand(key->ks,RLC_POS,256);
-	while((bn_cmp_dig(key->ks,1) == -1) || (bn_cmp(key->ks,N) == 1)){
-		bn_rand(key->ks,RLC_POS,256);
-	}
-	ep2_mul_gen(key->Ppubs,key->ks);
-
-	bn_free(N);
-	return;
-
-}
-
-void sign_master_key_free(SM9_SIGN_MASTER_KEY *key){
+void sm9_sign_master_key_free(SM9_SIGN_MASTER_KEY *key){
 	bn_free(key->ks);
 	ep2_free(key->Ppubs);
 	return;
 }
 
-void sign_user_key_init(SM9_SIGN_KEY *key){
+void sm9_sign_user_key_init(SM9_SIGN_KEY *key){
 	ep_null(key->ds);
 	ep_new(key->ds);
 	ep2_null(key->Ppubs);
@@ -216,24 +106,9 @@ void sign_user_key_init(SM9_SIGN_KEY *key){
 	return;
 }
 
-void sign_user_key_free(SM9_SIGN_KEY *key){
+void sm9_sign_user_key_free(SM9_SIGN_KEY *key){
 	ep_free(key->ds);
 	ep2_free(key->Ppubs);
-	return;
-}
-
-
-void enc_user_key_init(SM9_ENC_KEY *key){
-	ep_null(key->Ppube);
-	ep2_null(key->de);
-	ep_new(key->Ppube);
-	ep2_new(key->de);
-	return;
-}
-
-void enc_user_key_free(SM9_ENC_KEY *key){
-	ep_free(key->Ppube);
-	ep2_free(key->de);
 	return;
 }
 
@@ -262,10 +137,8 @@ void enc_master_key_set(SM9_ENC_MASTER_KEY *tem,uint8_t ke[],int kelen){
 	return;
 }
 
-
 //read ke in a printable(char) array
 void enc_master_key_read(SM9_ENC_MASTER_KEY *tem,char *ke,int kelen,int radix){
-
 	bn_null(tem->ke);
 	bn_new(tem->ke);
 	ep_null(tem->Ppube);
@@ -303,37 +176,7 @@ void enc_master_key_free(SM9_ENC_MASTER_KEY *tem){
 	return ;
 }
 
-static void fp_to_bn(sm9_bn_t a, fp_t b){
-	uint8_t tmp_buff[32];
-	fp_write_bin(tmp_buff, 32, b);
-	uint32_t tmp32;
-	for (size_t i = 0; i < 8; i++)
-	{	
-		tmp32 = 0;
-		for (size_t j = 0; j < 4; j++)
-		{
-			tmp32 += (tmp_buff[i*4+j] << (3-j));
-		}
-		a[7-i] = tmp32;
-	}
-}
-
-/*input: sm9_bn_t 
-output: fp_t
-*/
-static void bn_to_fp(fp_t a, sm9_bn_t b){
-	uint8_t tmp_buff[32];
-	for (size_t i = 0; i < 8; i++)
-	{
-		for (size_t j = 0; j < 4; j++)
-		{
-			tmp_buff[31-(i*4+j)] = (b[i]>>(j*8))&0xff;
-		}
-	}
-	fp_read_bin(a, tmp_buff, 32);
-}
-
-void bn_to_bn(bn_t a, sm9_bn_t b){
+void sm9_bn_to_bn(bn_t a, sm9_bn_t b){
 	uint8_t tmp_buff[32];
 	for (size_t i = 0; i < 8; i++)
 	{
@@ -344,7 +187,6 @@ void bn_to_bn(bn_t a, sm9_bn_t b){
 	}
 	bn_read_bin(a, tmp_buff, 32);
 }
-
 
 //ep_t *P
 int sm9_point_to_uncompressed_octets(const ep_t P, uint8_t octets[65])
@@ -386,19 +228,19 @@ int sm9_point_from_uncompressed_octets(const ep_t P, const uint8_t octets[65])
 }
 
 // a*k = (a1, a2)*k = (a1*k, a2*k)
-static void fp2_mul_fp(fp2_t r, const fp2_t a, const fp_t k)
+static void sm9_fp2_mul_fp(fp2_t r, const fp2_t a, const fp_t k)
 {
 	fp_mul(r[0], a[0], k);
 	fp_mul(r[1], a[1], k);
 }
 
-static void fp2_conjugate(fp2_t r, const fp2_t a)
+static void sm9_fp2_conjugate(fp2_t r, const fp2_t a)
 {
 	fp_copy(r[0], a[0]);
 	fp_neg(r[1], a[1]);
 }
 
-static void fp2_mul_u(fp2_t r, const fp2_t a, const fp2_t b)
+static void sm9_fp2_mul_u(fp2_t r, const fp2_t a, const fp2_t b)
 {
 	fp_t r0, r1, t;
 
@@ -431,7 +273,7 @@ static void fp2_mul_u(fp2_t r, const fp2_t a, const fp2_t b)
 	fp_free(t);
 }
 
-static void fp2_sqr_u(fp2_t r, const fp2_t a)
+static void sm9_fp2_sqr_u(fp2_t r, const fp2_t a)
 {
 	fp_t r0, r1, t;
 
@@ -463,7 +305,8 @@ static void fp2_sqr_u(fp2_t r, const fp2_t a)
 	fp_free(t);
 }
 
-static void fp4_sqr_v(fp4_t r, const fp4_t a)
+
+static void sm9_fp4_mul_v(fp4_t r, const fp4_t a, const fp4_t b)
 {
 	fp2_t r0, r1, t;
 	fp2_null(r0);
@@ -474,38 +317,12 @@ static void fp4_sqr_v(fp4_t r, const fp4_t a)
 	fp2_new(r1);
 	fp2_new(t);
 
-	fp2_mul_u(t, a[0], a[1]);
-	fp2_dbl(r0, t);
-
-	fp2_sqr(r1, a[0]);
-	fp2_sqr_u(t, a[1]);
-	fp2_add(r1, r1, t);
-
-	fp2_copy(r[0], r0);
-	fp2_copy(r[1], r1);
-
-	fp2_free(r0);
-	fp2_free(r1);
-	fp2_free(t);
-}
-
-static void fp4_mul_v(fp4_t r, const fp4_t a, const fp4_t b)
-{
-	fp2_t r0, r1, t;
-	fp2_null(r0);
-	fp2_null(r1);
-	fp2_null(t);
-
-	fp2_new(r0);
-	fp2_new(r1);
-	fp2_new(t);
-
-	fp2_mul_u(r0, a[0], b[1]);
-	fp2_mul_u(t, a[1], b[0]);
+	sm9_fp2_mul_u(r0, a[0], b[1]);
+	sm9_fp2_mul_u(t, a[1], b[0]);
 	fp2_add(r0, r0, t);
 
 	fp2_mul(r1, a[0], b[0]);
-	fp2_mul_u(t, a[1], b[1]);
+	sm9_fp2_mul_u(t, a[1], b[1]);
 	fp2_add(r1, r1, t);
 
 	fp2_copy(r[0], r0);
@@ -516,10 +333,10 @@ static void fp4_mul_v(fp4_t r, const fp4_t a, const fp4_t b)
 	fp2_free(t);
 }
 
-static void fp4_mul_fp(fp4_t r, const fp4_t a, const fp_t k)
+static void sm9_fp4_mul_fp(fp4_t r, const fp4_t a, const fp_t k)
 {
-	fp2_mul_fp(r[0], a[0], k);
-	fp2_mul_fp(r[1], a[1], k);
+	sm9_fp2_mul_fp(r[0], a[0], k);
+	sm9_fp2_mul_fp(r[1], a[1], k);
 }
 
 /* 
@@ -540,66 +357,24 @@ void sm9_fp4_v(sm9_fp4_t r, const sm9_fp4_t a){
 */
 
 /* (a0+a1*v)*b*v = a1*b*u + a0*b*v */
-void fp4_mul_fp2_v(fp4_t r, const fp4_t a, const fp2_t b){
+void sm9_fp4_mul_fp2_v(fp4_t r, const fp4_t a, const fp2_t b){
 	fp2_mul(r[0], a[1], b);
 	fp2_mul_nor(r[0],r[0]);
 	fp2_mul(r[1], a[0], b);
 }
 
-void fp4_mul_fp2(fp4_t r, const fp4_t a, const fp2_t b){
+void sm9_fp4_mul_fp2(fp4_t r, const fp4_t a, const fp2_t b){
 	fp2_mul(r[0], a[0], b);
 	fp2_mul(r[1], a[1], b);
 }
 
-static void fp4_conjugate(fp4_t r, const fp4_t a)
+static void sm9_fp4_conjugate(fp4_t r, const fp4_t a)
 {
 	fp2_copy(r[0], a[0]);
 	fp2_neg(r[1], a[1]);
 }
 
-void fp12_mul_t1(fp12_t r, const fp12_t a, const fp12_t b)
-{
-	fp4_t r0, r1, r2, t;
-
-	fp4_null(r0);
-	fp4_null(r1);
-	fp4_null(r2);
-	fp4_null(t);
-
-	fp4_new(r0);
-	fp4_new(r1);
-	fp4_new(r2);
-	fp4_new(t);
-
-	fp4_mul(r0, a[0][0], b[0][0]);
-	fp4_mul_v(t, a[0][2], b[1][1]);
-	fp4_add(r0, r0, t);
-	fp4_mul_v(t, a[1][1], b[0][2]);
-	fp4_add(r0, r0, t);
-
-	fp4_mul(r1, a[0][0], b[0][2]);
-	fp4_mul(t, a[0][2], b[0][0]);
-	fp4_add(r1, r1, t);
-	fp4_mul_v(t, a[1][1], b[1][1]);
-	fp4_add(r1, r1, t);
-
-	fp4_mul(r2, a[0][0], b[1][1]);
-	fp4_mul(t, a[0][2], b[0][2]);
-	fp4_add(r2, r2, t);
-	fp4_mul(t, a[1][1], b[0][0]);
-	fp4_add(r2, r2, t);
-
-	fp4_copy(r[0][0], r0);
-	fp4_copy(r[0][2], r1);
-	fp4_copy(r[1][1], r2);
-
-	fp4_free(r0);
-	fp4_free(r1);
-	fp4_free(r2);
-	fp4_free(t);
-}
-
-static void fp12_mul_unr_t(dv12_t c, fp12_t a, fp12_t b) {
+static void sm9_fp12_mul_unr_t(dv12_t c, fp12_t a, fp12_t b) {
 	dv4_t u0, u1, u2, u3, u4;
 	fp4_t t0, t1;
 
@@ -688,14 +463,14 @@ static void fp12_mul_unr_t(dv12_t c, fp12_t a, fp12_t b) {
 	}
 }
 
-void fp12_mul_t(fp12_t c, fp12_t a, fp12_t b) {
+void sm9_fp12_mul_t(fp12_t c, fp12_t a, fp12_t b) {
 	dv12_t t;
 
 	dv12_null(t);
 
 	RLC_TRY {
 		dv12_new(t);
-		fp12_mul_unr_t(t, a, b);
+		sm9_fp12_mul_unr_t(t, a, b);
 		for (int i = 0; i < 3; i++) {
 			fp2_rdcn_low(c[0][i], t[0][i]);
 			fp2_rdcn_low(c[1][i], t[1][i]);
@@ -711,18 +486,18 @@ void fp12_mul_t(fp12_t c, fp12_t a, fp12_t b) {
 /* f is normal fp12_t ,g is a sparse fp12_t, g = g0 + g2'w^2, g0 = g0' + g3'w^3，g0',g1',g3' all defined in fp2
 Multiplicative twist curve 乘扭曲线下的稀疏乘法
 */
-void fp12_mul_sparse(fp12_t h, const fp12_t f, const fp12_t g){
+void sm9_fp12_mul_sparse(fp12_t h, const fp12_t f, const fp12_t g){
 	fp4_t t0, t1, u0, u1, u2, t, h0, h1, h2;
 
 	// 1. t0 = f0*g0
 	fp4_mul(t0, f[0][0], g[0][0]);
 
 	// 2. t1 = Fp4SparseMul(f2, g2')
-	fp4_mul_fp2(t1, f[1][1], g[1][1]);
+	sm9_fp4_mul_fp2(t1, f[1][1], g[1][1]);
 
 	// 3. u0 = Fp4SparseMul(f1+f2, g2')
 	fp4_add(u0, f[0][2], f[1][1]);
-	fp4_mul_fp2(u0, u0, g[1][1]);
+	sm9_fp4_mul_fp2(u0, u0, g[1][1]);
 
 	// 4. u1 = (f0+f2)*(g0+g2')
 	fp4_copy(t, g[0][0]);
@@ -751,11 +526,11 @@ void fp12_mul_sparse(fp12_t h, const fp12_t f, const fp12_t g){
 
 //f is normal fp12_t ,g is a sparse fp12_t, g = g0 + g2'w^2, g0 = g0' + g3'w^3，g0',g1',g3' all defined in fp2
 
-void fp12_mul_sparse_t(fp12_t c, const fp12_t f, const fp12_t l){
+void sm9_fp12_mul_sparse_t(fp12_t c, const fp12_t f, const fp12_t l){
 	fp4_t t2, t1,c1,c2,c0;
 
 	//1. t1 = f_2*l_0
-	fp4_mul_fp2(t1,f[1][1],l[0][0]);
+	sm9_fp4_mul_fp2(t1,f[1][1],l[0][0]);
 	
 	//2. t2 = f_0*l_0
 	fp4_mul(t2,f[0][0],l[0][0]);
@@ -799,14 +574,14 @@ void fp12_mul_sparse_t(fp12_t c, const fp12_t f, const fp12_t l){
 }
 
 // r = (a0 + a1*w + a2*w^2)*b3'w^3，其中b3'是fp2上的元素，也就是b0中的高位fp2，即b3'*w^3 = b3'*v
-void fp12_mul_sparse2(fp12_t r, fp12_t a, fp12_t b){
-	fp4_mul_fp2_v(r[0][0], a[0][0], b[0][1]);
-	fp4_mul_fp2_v(r[0][2], a[0][2], b[0][1]);
-	fp4_mul_fp2_v(r[1][1], a[1][1], b[0][1]);
+void sm9_fp12_mul_sparse2(fp12_t r, fp12_t a, fp12_t b){
+	sm9_fp4_mul_fp2_v(r[0][0], a[0][0], b[0][1]);
+	sm9_fp4_mul_fp2_v(r[0][2], a[0][2], b[0][1]);
+	sm9_fp4_mul_fp2_v(r[1][1], a[1][1], b[0][1]);
 }
 
 // as same as conjugate in Fp12
-void fp12_inv_cyc_t(fp12_t c, fp12_t a) {
+void sm9_fp12_inv_cyc_t(fp12_t c, fp12_t a) {
 	fp2_copy(c[0][0],a[0][0]);
 	fp2_copy(c[1][1],a[1][1]);
 	fp2_copy(c[1][0],a[1][0]);
@@ -816,7 +591,7 @@ void fp12_inv_cyc_t(fp12_t c, fp12_t a) {
 	fp2_neg(c[1][2],a[1][2]);
 }
 
-void fp12_inv_t(fp12_t r, fp12_t a){
+void sm9_fp12_inv_t(fp12_t r, fp12_t a){
 	RLC_TRY {
 	if (fp4_is_zero(a[1][1])) {
 		fp4_t k, t;
@@ -904,7 +679,7 @@ void fp12_inv_t(fp12_t r, fp12_t a){
 }
 
 
-static void fp12_sqr_unr_t(dv12_t c, fp12_t a) {
+static void sm9_fp12_sqr_unr_t(dv12_t c, fp12_t a) {
 	fp4_t t0, t1;
 	dv4_t u0, u1, u2, u3, u4;
 
@@ -1007,14 +782,14 @@ static void fp12_sqr_unr_t(dv12_t c, fp12_t a) {
 	}
 }
 
-void fp12_sqr_t(fp12_t c, const fp12_t a) {
+void sm9_fp12_sqr_t(fp12_t c, const fp12_t a) {
 	dv12_t t;
 
 	dv12_null(t);
 
 	RLC_TRY {
 		dv12_new(t);
-		fp12_sqr_unr_t(t, a);
+		sm9_fp12_sqr_unr_t(t, a);
 		for (int i = 0; i < 3; i++) {
 			fp2_rdcn_low(c[0][i], t[0][i]);
 			fp2_rdcn_low(c[1][i], t[1][i]);
@@ -1026,53 +801,8 @@ void fp12_sqr_t(fp12_t c, const fp12_t a) {
 	}
 }
 
-static void fp12_sqr_t1(fp12_t r, const fp12_t a)
-{
-	fp4_t r0, r1, r2, t;
 
-	fp4_null(r0);
-	fp4_null(r1);
-	fp4_null(r2);
-	fp4_null(t);
-
-	fp4_new(r0);
-	fp4_new(r1);
-	fp4_new(r2);
-	fp4_new(t);
-
-	fp4_sqr(r0, a[0][0]);
-	fp4_mul_v(t, a[0][2], a[1][1]);
-	fp4_dbl(t, t);
-	fp4_add(r0, r0, t);
-
-	fp4_mul(r1, a[0][0], a[0][2]);
-	fp4_dbl(r1, r1);
-	fp4_sqr_v(t, a[1][1]);
-	fp4_add(r1, r1, t);
-
-	fp4_mul(r2, a[0][0], a[1][1]);
-	fp4_dbl(r2, r2);
-	fp4_sqr(t, a[0][2]);
-	fp4_add(r2, r2, t);
-
-	fp4_copy(r[0][0], r0);
-	fp4_copy(r[0][2], r1);
-	fp4_copy(r[1][1], r2);
-
-	fp4_free(r0);
-	fp4_free(r1);
-	fp4_free(r2);
-	fp4_free(t);
-}
-
-static void fp12_set(fp12_t r, const fp4_t a0, const fp4_t a1, const fp4_t a2)
-{
-	fp4_copy(r[0][0], a0);
-	fp4_copy(r[0][2], a1);
-	fp4_copy(r[1][1], a2);
-}
-
-void fp12_sqr_pck_t(fp12_t c, fp12_t a) {
+void sm9_fp12_sqr_pck_t(fp12_t c, fp12_t a) {
 	fp2_t t0, t1, t2;
 	dv2_t u0, u1, u2, u3;
 
@@ -1145,7 +875,7 @@ void fp12_sqr_pck_t(fp12_t c, fp12_t a) {
 	}
 }
 
-static void fp12_sqr_cyc_t(fp12_t c, fp12_t a) {
+static void sm9_fp12_sqr_cyc_t(fp12_t c, fp12_t a) {
 	fp2_t t0, t1, t2;
 	dv2_t u0, u1, u2, u3;
 
@@ -1241,7 +971,7 @@ static void fp12_sqr_cyc_t(fp12_t c, fp12_t a) {
 	}
 }
 
-void fp12_back_cyc_sim_t(fp12_t c[], fp12_t a[], int n) {
+void sm9_fp12_back_cyc_sim_t(fp12_t c[], fp12_t a[], int n) {
     fp2_t *t = RLC_ALLOCA(fp2_t, n * 3);
     fp2_t
         *t0 = t + 0 * n,
@@ -1320,7 +1050,7 @@ void fp12_back_cyc_sim_t(fp12_t c[], fp12_t a[], int n) {
 	}
 }
 
-static void fp12_pow(fp12_t c, fp12_t a, bn_t b) {
+static void sm9_fp12_pow(fp12_t c, fp12_t a, bn_t b) {
 	fp12_t t;
 
 	if (bn_is_zero(b)) {
@@ -1336,14 +1066,14 @@ static void fp12_pow(fp12_t c, fp12_t a, bn_t b) {
 		fp12_copy(t, a);
 
 		for (int i = bn_bits(b) - 2; i >= 0; i--) {
-			fp12_sqr_t(t, t);
+			sm9_fp12_sqr_t(t, t);
 			if (bn_get_bit(b, i)) {
-				fp12_mul_t(t, t, a);
+				sm9_fp12_mul_t(t, t, a);
 			}
 		}
 
 		if (bn_sign(b) == RLC_NEG) {
-			fp12_inv_t(c, t);
+			sm9_fp12_inv_t(c, t);
 		} else {
 			fp12_copy(c, t);
 		}
@@ -1357,7 +1087,7 @@ static void fp12_pow(fp12_t c, fp12_t a, bn_t b) {
 }
 
 //modify from fp12_exp_cyc_sps
-void fp12_pow_cyc_sps_t(fp12_t c, fp12_t a, const int *b, int len, int sign) {
+void sm9_fp12_pow_cyc_sps_t(fp12_t c, fp12_t a, const int *b, int len, int sign) {
 	int i, j, k, w = len;
     fp12_t t, *u = RLC_ALLOCA(fp12_t, w);
 
@@ -1384,44 +1114,44 @@ void fp12_pow_cyc_sps_t(fp12_t c, fp12_t a, const int *b, int len, int sign) {
 			for (j = 0, i = 1; i < len; i++) {
 				k = (b[i] < 0 ? -b[i] : b[i]);
 				for (; j < k; j++) {
-					fp12_sqr_pck_t(t, t);
+					sm9_fp12_sqr_pck_t(t, t);
 				}
 				if (b[i] < 0) {
-					fp12_inv_cyc_t(u[i - 1], t);
+					sm9_fp12_inv_cyc_t(u[i - 1], t);
 				} else {
 					fp12_copy(u[i - 1], t);
 				}
 			}
 
-			fp12_back_cyc_sim_t(u, u, w - 1);
+			sm9_fp12_back_cyc_sim_t(u, u, w - 1);
 
 			fp12_copy(c, a);
 			for (i = 0; i < w - 1; i++) {
-				fp12_mul_t(c, c, u[i]);
+				sm9_fp12_mul_t(c, c, u[i]);
 			}
 		} else {
 			for (j = 0, i = 0; i < len; i++) {
 				k = (b[i] < 0 ? -b[i] : b[i]);
 				for (; j < k; j++) {
-					fp12_sqr_pck_t(t, t);
+					sm9_fp12_sqr_pck_t(t, t);
 				}
 				if (b[i] < 0) {
-					fp12_inv_cyc_t(u[i], t);
+					sm9_fp12_inv_cyc_t(u[i], t);
 				} else {
 					fp12_copy(u[i], t);
 				}
 			}
 
-			fp12_back_cyc_sim_t(u, u, w);
+			sm9_fp12_back_cyc_sim_t(u, u, w);
 
 			fp12_copy(c, u[0]);
 			for (i = 1; i < w; i++) {
-				fp12_mul_t(c, c, u[i]);
+				sm9_fp12_mul_t(c, c, u[i]);
 			}
 		}
 
 		if (sign == RLC_NEG) {
-			fp12_inv_cyc_t(c, c);
+			sm9_fp12_inv_cyc_t(c, c);
 		}
 	}
 	RLC_CATCH_ANY {
@@ -1436,7 +1166,7 @@ void fp12_pow_cyc_sps_t(fp12_t c, fp12_t a, const int *b, int len, int sign) {
 	}
 }
 
-void fp12_frb_t(fp12_t c, fp12_t a, int i) {
+void sm9_fp12_frb_t(fp12_t c, fp12_t a, int i) {
 
 	fp12_copy(c, a);
 	for (; i % 12 > 0; i--) {
@@ -1455,147 +1185,147 @@ void fp12_frb_t(fp12_t c, fp12_t a, int i) {
 	}
 }
 
-static void fp12_frobenius(fp12_t r, const fp12_t x)
-{
+// static void sm9_fp12_frobenius(fp12_t r, const fp12_t x)
+// {
 
-	const fp2_t *xa = x[0][0];
-	const fp2_t *xb = x[0][2];
-	const fp2_t *xc = x[1][1];
-	fp4_t ra;
-	fp4_t rb;
-	fp4_t rc;
+// 	const fp2_t *xa = x[0][0];
+// 	const fp2_t *xb = x[0][2];
+// 	const fp2_t *xc = x[1][1];
+// 	fp4_t ra;
+// 	fp4_t rb;
+// 	fp4_t rc;
 
-	fp4_null(ra);
-	fp4_null(rb);
-	fp4_null(rc);
+// 	fp4_null(ra);
+// 	fp4_null(rb);
+// 	fp4_null(rc);
 
-	fp4_new(ra);
-	fp4_new(rb);
-	fp4_new(rc);
+// 	fp4_new(ra);
+// 	fp4_new(rb);
+// 	fp4_new(rc);
 
-	fp2_conjugate(ra[0], xa[0]);
-	fp2_conjugate(ra[1], xa[1]);
-	fp2_mul_fp(ra[1], ra[1], SM9_ALPHA3);
+// 	sm9_fp2_conjugate(ra[0], xa[0]);
+// 	sm9_fp2_conjugate(ra[1], xa[1]);
+// 	sm9_fp2_mul_fp(ra[1], ra[1], SM9_ALPHA3);
 
-	fp2_conjugate(rb[0], xb[0]);
-	fp2_mul_fp(rb[0], rb[0], SM9_ALPHA1);
-	fp2_conjugate(rb[1], xb[1]);
-	fp2_mul_fp(rb[1], rb[1], SM9_ALPHA4);
+// 	sm9_fp2_conjugate(rb[0], xb[0]);
+// 	sm9_fp2_mul_fp(rb[0], rb[0], SM9_ALPHA1);
+// 	sm9_fp2_conjugate(rb[1], xb[1]);
+// 	sm9_fp2_mul_fp(rb[1], rb[1], SM9_ALPHA4);
 
-	fp2_conjugate(rc[0], xc[0]);
-	fp2_mul_fp(rc[0], rc[0], SM9_ALPHA2);
-	fp2_conjugate(rc[1], xc[1]);
-	fp2_mul_fp(rc[1], rc[1], SM9_ALPHA5);
+// 	sm9_fp2_conjugate(rc[0], xc[0]);
+// 	sm9_fp2_mul_fp(rc[0], rc[0], SM9_ALPHA2);
+// 	sm9_fp2_conjugate(rc[1], xc[1]);
+// 	sm9_fp2_mul_fp(rc[1], rc[1], SM9_ALPHA5);
 
-	fp12_set(r, ra, rb, rc);
+// 	fp12_set(r, ra, rb, rc);
 
-	fp4_free(ra);
-	fp4_free(rb);
-	fp4_free(rc);
-}
+// 	fp4_free(ra);
+// 	fp4_free(rb);
+// 	fp4_free(rc);
+// }
 
-static void fp12_frobenius2(fp12_t r, const fp12_t x)
-{
-	fp4_t a;
-	fp4_t b;
-	fp4_t c;
+// static void sm9_fp12_frobenius2(fp12_t r, const fp12_t x)
+// {
+// 	fp4_t a;
+// 	fp4_t b;
+// 	fp4_t c;
 	
-	fp4_null(a);
-	fp4_null(b);
-	fp4_null(c);
+// 	fp4_null(a);
+// 	fp4_null(b);
+// 	fp4_null(c);
 
-	fp4_new(a);
-	fp4_new(b);
-	fp4_new(c);
+// 	fp4_new(a);
+// 	fp4_new(b);
+// 	fp4_new(c);
 	
-	fp4_conjugate(a, x[0][0]);
-	fp4_conjugate(b, x[0][2]);
-	fp4_mul_fp(b, b, SM9_ALPHA2);
-	fp4_conjugate(c, x[1][1]);
-	fp4_mul_fp(c, c, SM9_ALPHA4);
+// 	sm9_fp4_conjugate(a, x[0][0]);
+// 	sm9_fp4_conjugate(b, x[0][2]);
+// 	sm9_fp4_mul_fp(b, b, SM9_ALPHA2);
+// 	sm9_fp4_conjugate(c, x[1][1]);
+// 	sm9_fp4_mul_fp(c, c, SM9_ALPHA4);
 
-	fp4_copy(r[0][0], a);
-	fp4_copy(r[0][2], b);
-	fp4_copy(r[1][1], c);
+// 	fp4_copy(r[0][0], a);
+// 	fp4_copy(r[0][2], b);
+// 	fp4_copy(r[1][1], c);
 
-	fp4_free(a);
-	fp4_free(b);
-	fp4_free(c);
-}
+// 	fp4_free(a);
+// 	fp4_free(b);
+// 	fp4_free(c);
+// }
 
-static void fp12_frobenius3(fp12_t r, const fp12_t x)
-{
-	const fp2_t *xa = x[0][0];
-	const fp2_t *xb = x[0][2];
-	const fp2_t *xc = x[1][1];
-	fp4_t ra;
-	fp4_t rb;
-	fp4_t rc;
+// static void sm9_fp12_frobenius3(fp12_t r, const fp12_t x)
+// {
+// 	const fp2_t *xa = x[0][0];
+// 	const fp2_t *xb = x[0][2];
+// 	const fp2_t *xc = x[1][1];
+// 	fp4_t ra;
+// 	fp4_t rb;
+// 	fp4_t rc;
 
-	fp4_null(ra);
-	fp4_null(rb);
-	fp4_null(rc);
+// 	fp4_null(ra);
+// 	fp4_null(rb);
+// 	fp4_null(rc);
 
-	fp4_new(ra);
-	fp4_new(rb);
-	fp4_new(rc);
+// 	fp4_new(ra);
+// 	fp4_new(rb);
+// 	fp4_new(rc);
 
-	fp2_conjugate(ra[0], xa[0]);
-	fp2_conjugate(ra[1], xa[1]);
-	fp2_mul(ra[1], ra[1], SM9_BETA);
-	fp2_neg(ra[1], ra[1]);
+// 	sm9_fp2_conjugate(ra[0], xa[0]);
+// 	sm9_fp2_conjugate(ra[1], xa[1]);
+// 	fp2_mul(ra[1], ra[1], SM9_BETA);
+// 	fp2_neg(ra[1], ra[1]);
 
-	fp2_conjugate(rb[0], xb[0]);
-	fp2_mul(rb[0], rb[0], SM9_BETA);
-	fp2_conjugate(rb[1], xb[1]);
+// 	sm9_fp2_conjugate(rb[0], xb[0]);
+// 	fp2_mul(rb[0], rb[0], SM9_BETA);
+// 	sm9_fp2_conjugate(rb[1], xb[1]);
 
-	fp2_conjugate(rc[0], xc[0]);
-	fp2_neg(rc[0], rc[0]);
-	fp2_conjugate(rc[1], xc[1]);
-	fp2_mul(rc[1], rc[1], SM9_BETA);
+// 	sm9_fp2_conjugate(rc[0], xc[0]);
+// 	fp2_neg(rc[0], rc[0]);
+// 	sm9_fp2_conjugate(rc[1], xc[1]);
+// 	fp2_mul(rc[1], rc[1], SM9_BETA);
 
-	fp4_copy(r[0][0], ra);
-	fp4_copy(r[0][2], rb);
-	fp4_copy(r[1][1], rc);
+// 	fp4_copy(r[0][0], ra);
+// 	fp4_copy(r[0][2], rb);
+// 	fp4_copy(r[1][1], rc);
 
-	fp4_free(ra);
-	fp4_free(rb);
-	fp4_free(rc);
-}
+// 	fp4_free(ra);
+// 	fp4_free(rb);
+// 	fp4_free(rc);
+// }
 
-static void fp12_frobenius6(fp12_t r, const fp12_t x)
-{
-	fp4_t a;
-	fp4_t b;
-	fp4_t c;
+// static void sm9_fp12_frobenius6(fp12_t r, const fp12_t x)
+// {
+// 	fp4_t a;
+// 	fp4_t b;
+// 	fp4_t c;
 
-	fp4_null(a);
-	fp4_null(b);
-	fp4_null(c);
+// 	fp4_null(a);
+// 	fp4_null(b);
+// 	fp4_null(c);
 
-	fp4_new(a);
-	fp4_new(b);
-	fp4_new(c);
+// 	fp4_new(a);
+// 	fp4_new(b);
+// 	fp4_new(c);
 
-	fp4_copy(a, x[0][0]);
-	fp4_copy(b, x[0][2]);
-	fp4_copy(c, x[1][1]);
+// 	fp4_copy(a, x[0][0]);
+// 	fp4_copy(b, x[0][2]);
+// 	fp4_copy(c, x[1][1]);
 
-	fp4_conjugate(a, a);
-	fp4_conjugate(b, b);
-	fp4_neg(b, b);
-	fp4_conjugate(c, c);
+// 	sm9_fp4_conjugate(a, a);
+// 	sm9_fp4_conjugate(b, b);
+// 	fp4_neg(b, b);
+// 	sm9_fp4_conjugate(c, c);
 
-	fp4_copy(r[0][0], a);
-	fp4_copy(r[0][2], b);
-	fp4_copy(r[1][1], c);
+// 	fp4_copy(r[0][0], a);
+// 	fp4_copy(r[0][2], b);
+// 	fp4_copy(r[1][1], c);
 
-	fp4_free(a);
-	fp4_free(b);
-	fp4_free(c);
-}
+// 	fp4_free(a);
+// 	fp4_free(b);
+// 	fp4_free(c);
+// }
 
-void fp12_conv_cyc_t(fp12_t c, fp12_t a) {
+void sm9_fp12_conv_cyc_t(fp12_t c, fp12_t a) {
 	fp12_t t;
 
 	fp12_null(t);
@@ -1605,18 +1335,18 @@ void fp12_conv_cyc_t(fp12_t c, fp12_t a) {
 
 		/* First, compute c = a^(p^6 - 1). */
 		/* t = a^{-1}. */
-		fp12_inv_t(t, a);
+		sm9_fp12_inv_t(t, a);
 		/* c = a^(p^6). */
-		fp12_inv_cyc_t(c, a);
+		sm9_fp12_inv_cyc_t(c, a);
 		/* c = a^(p^6 - 1). */
-		fp12_mul_t(c, c, t);
+		sm9_fp12_mul_t(c, c, t);
 
 		/* Second, compute c^(p^2 + 1). */
 		/* t = c^(p^2). */
-		fp12_frb_t(t, c, 2);
+		sm9_fp12_frb_t(t, c, 2);
 
 		/* c = c^(p^2 + 1). */
-		fp12_mul_t(c, c, t);
+		sm9_fp12_mul_t(c, c, t);
 	}
 	RLC_CATCH_ANY {
 		RLC_THROW(ERR_CAUGHT);
@@ -1627,7 +1357,7 @@ void fp12_conv_cyc_t(fp12_t c, fp12_t a) {
 }
 
 #include <inttypes.h>
-static void ep2_pi1(ep2_t R, const ep2_t P)
+static void sm9_ep2_pi1(ep2_t R, const ep2_t P)
 {
  //const c = 0x3f23ea58e5720bdb843c6cfa9c08674947c5c86e0ddd04eda91d8354377b698bn;
  fp_t c = {0x1a98dfbd4575299f, 0x9ec8547b245c54fd, 0xf51f5eac13df846c, 0x9ef74015d5a16393};
@@ -1643,15 +1373,15 @@ static void ep2_pi1(ep2_t R, const ep2_t P)
  // printf("c[3] = %"PRIx64"\n", c[3]);
  // return 1;
 
- fp2_conjugate(R->x, P->x);  // X[0], -X[1]
- fp2_conjugate(R->y, P->y);
- fp2_conjugate(R->z, P->z);
- fp2_mul_fp(R->z, R->z, c);
+ sm9_fp2_conjugate(R->x, P->x);  // X[0], -X[1]
+ sm9_fp2_conjugate(R->y, P->y);
+ sm9_fp2_conjugate(R->z, P->z);
+ sm9_fp2_mul_fp(R->z, R->z, c);
 
  fp_free(c);
 }
 
-static void ep2_pi2(ep2_t R, const ep2_t P)
+static void sm9_ep2_pi2(ep2_t R, const ep2_t P)
 {
  //c = 0xf300000002a3a6f2780272354f8b78f4d5fc11967be65334
  fp_t c = {0xb626197dce4736ca, 0x8296b3557ed0186, 0x9c705db2fd91512a, 0x1c753e748601c992};
@@ -1669,174 +1399,174 @@ static void ep2_pi2(ep2_t R, const ep2_t P)
 
  fp2_copy(R->x, P->x);
  fp2_neg(R->y, P->y);
- fp2_mul_fp(R->z, P->z, c);
+ sm9_fp2_mul_fp(R->z, P->z, c);
 
  fp_free(c);
 }
-/* 即ep2_add */
-void ep2_add_full(ep2_t R, ep2_t P, ep2_t Q)
-{
-	const fp_t *X1 = P->x;
-	const fp_t *Y1 = P->y;
-	const fp_t *Z1 = P->z;
-	const fp_t *X2 = Q->x;
-	const fp_t *Y2 = Q->y;
-	const fp_t *Z2 = Q->z;
-	fp2_t T1, T2, T3, T4, T5, T6, T7, T8;
+// /* 即ep2_add */
+// void ep2_add_full(ep2_t R, ep2_t P, ep2_t Q)
+// {
+// 	const fp_t *X1 = P->x;
+// 	const fp_t *Y1 = P->y;
+// 	const fp_t *Z1 = P->z;
+// 	const fp_t *X2 = Q->x;
+// 	const fp_t *Y2 = Q->y;
+// 	const fp_t *Z2 = Q->z;
+// 	fp2_t T1, T2, T3, T4, T5, T6, T7, T8;
 
-	fp2_null(T1);
-	fp2_null(T2);
-	fp2_null(T3);
-	fp2_null(T4);
-	fp2_null(T5);
-	fp2_null(T6);
-	fp2_null(T7);
-	fp2_null(T8);
+// 	fp2_null(T1);
+// 	fp2_null(T2);
+// 	fp2_null(T3);
+// 	fp2_null(T4);
+// 	fp2_null(T5);
+// 	fp2_null(T6);
+// 	fp2_null(T7);
+// 	fp2_null(T8);
 
-	fp2_new(T1);
-	fp2_new(T2);
-	fp2_new(T3);
-	fp2_new(T4);
-	fp2_new(T5);
-	fp2_new(T6);
-	fp2_new(T7);
-	fp2_new(T8);
+// 	fp2_new(T1);
+// 	fp2_new(T2);
+// 	fp2_new(T3);
+// 	fp2_new(T4);
+// 	fp2_new(T5);
+// 	fp2_new(T6);
+// 	fp2_new(T7);
+// 	fp2_new(T8);
 
-	if (ep2_is_infty(Q)) {
-		ep2_copy(R, P);
-		return ;
-	}
-	if (ep2_is_infty(P)) {
-		ep2_copy(R, Q);
-		return ;
-	}
+// 	if (ep2_is_infty(Q)) {
+// 		ep2_copy(R, P);
+// 		return ;
+// 	}
+// 	if (ep2_is_infty(P)) {
+// 		ep2_copy(R, Q);
+// 		return ;
+// 	}
 
-	fp2_sqr(T1, Z1);
-	fp2_sqr(T2, Z2);
-	fp2_mul(T3, X2, T1);
-	fp2_mul(T4, X1, T2);
-	fp2_add(T5, T3, T4);
-	fp2_sub(T3, T3, T4);
-	fp2_mul(T1, T1, Z1);
-	fp2_mul(T1, T1, Y2);
-	fp2_mul(T2, T2, Z2);
-	fp2_mul(T2, T2, Y1);
-	fp2_add(T6, T1, T2);
-	fp2_sub(T1, T1, T2);
+// 	fp2_sqr(T1, Z1);
+// 	fp2_sqr(T2, Z2);
+// 	fp2_mul(T3, X2, T1);
+// 	fp2_mul(T4, X1, T2);
+// 	fp2_add(T5, T3, T4);
+// 	fp2_sub(T3, T3, T4);
+// 	fp2_mul(T1, T1, Z1);
+// 	fp2_mul(T1, T1, Y2);
+// 	fp2_mul(T2, T2, Z2);
+// 	fp2_mul(T2, T2, Y1);
+// 	fp2_add(T6, T1, T2);
+// 	fp2_sub(T1, T1, T2);
 
-	if (fp2_is_zero(T1) && fp2_is_zero(T3)) {
-		return ep2_dbl_projc(R, P);
-	}
+// 	if (fp2_is_zero(T1) && fp2_is_zero(T3)) {
+// 		return ep2_dbl_projc(R, P);
+// 	}
 	
-	if (fp2_is_zero(T1) && fp2_is_zero(T6)) {
-		return ep2_set_infty(R);
-	}
+// 	if (fp2_is_zero(T1) && fp2_is_zero(T6)) {
+// 		return ep2_set_infty(R);
+// 	}
 
-	fp2_sqr(T6, T1);
-	fp2_mul(T7, T3, Z1);
-	fp2_mul(T7, T7, Z2);
-	fp2_sqr(T8, T3);
-	fp2_mul(T5, T5, T8);
-	fp2_mul(T3, T3, T8);
-	fp2_mul(T4, T4, T8);
-	fp2_sub(T6, T6, T5);
-	fp2_sub(T4, T4, T6);
-	fp2_mul(T1, T1, T4);
-	fp2_mul(T2, T2, T3);
-	fp2_sub(T1, T1, T2);
+// 	fp2_sqr(T6, T1);
+// 	fp2_mul(T7, T3, Z1);
+// 	fp2_mul(T7, T7, Z2);
+// 	fp2_sqr(T8, T3);
+// 	fp2_mul(T5, T5, T8);
+// 	fp2_mul(T3, T3, T8);
+// 	fp2_mul(T4, T4, T8);
+// 	fp2_sub(T6, T6, T5);
+// 	fp2_sub(T4, T4, T6);
+// 	fp2_mul(T1, T1, T4);
+// 	fp2_mul(T2, T2, T3);
+// 	fp2_sub(T1, T1, T2);
 
-	fp2_copy(R->x, T6);
-	fp2_copy(R->y, T1);
-	fp2_copy(R->z, T7);
+// 	fp2_copy(R->x, T6);
+// 	fp2_copy(R->y, T1);
+// 	fp2_copy(R->z, T7);
 
-	fp2_free(T1);
-	fp2_free(T2);
-	fp2_free(T3);
-	fp2_free(T4);
-	fp2_free(T5);
-	fp2_free(T6);
-	fp2_free(T7);
-	fp2_free(T8);
-}
+// 	fp2_free(T1);
+// 	fp2_free(T2);
+// 	fp2_free(T3);
+// 	fp2_free(T4);
+// 	fp2_free(T5);
+// 	fp2_free(T6);
+// 	fp2_free(T7);
+// 	fp2_free(T8);
+// }
 
-/* 特殊加法 当Q.Z =1时适用 */
-void ep2_add_t(ep2_t R, ep2_t P, ep2_t Q){
+// /* 特殊加法 当Q.Z =1时适用 */
+// void ep2_add_t(ep2_t R, ep2_t P, ep2_t Q){
 	
-	const fp_t *X1 = P->x;
-	const fp_t *Y1 = P->y;
-	const fp_t *Z1 = P->z;
-	const fp_t *X2 = Q->x;
-	const fp_t *Y2 = Q->y;
-	fp2_t T1, T2, T3, T4, X3,Y3,Z3;
+// 	const fp_t *X1 = P->x;
+// 	const fp_t *Y1 = P->y;
+// 	const fp_t *Z1 = P->z;
+// 	const fp_t *X2 = Q->x;
+// 	const fp_t *Y2 = Q->y;
+// 	fp2_t T1, T2, T3, T4, X3,Y3,Z3;
 
-	fp2_null(T1);
-	fp2_null(T2);
-	fp2_null(T3);
-	fp2_null(T4);
-	fp2_null(X3);
-	fp2_null(Y3);
-	fp2_null(Z3);
+// 	fp2_null(T1);
+// 	fp2_null(T2);
+// 	fp2_null(T3);
+// 	fp2_null(T4);
+// 	fp2_null(X3);
+// 	fp2_null(Y3);
+// 	fp2_null(Z3);
 
-	fp2_new(T1);
-	fp2_new(T2);
-	fp2_new(T3);
-	fp2_new(T4);
-	fp2_new(X3);
-	fp2_new(Y3);
-	fp2_new(Z3);
+// 	fp2_new(T1);
+// 	fp2_new(T2);
+// 	fp2_new(T3);
+// 	fp2_new(T4);
+// 	fp2_new(X3);
+// 	fp2_new(Y3);
+// 	fp2_new(Z3);
 
-	if (ep2_is_infty(Q)) {
-		ep2_copy(R, P);
-		return ;
-	}
-	if (ep2_is_infty(P)) {
-		ep2_copy(R, Q);
-		return ;
-	}
+// 	if (ep2_is_infty(Q)) {
+// 		ep2_copy(R, P);
+// 		return ;
+// 	}
+// 	if (ep2_is_infty(P)) {
+// 		ep2_copy(R, Q);
+// 		return ;
+// 	}
 
-	fp2_sqr(T1, Z1);
-	fp2_mul(T2, T1, Z1);
-	fp2_mul(T1, T1, X2);
-	fp2_mul(T2, T2, Y2);
-	fp2_sub(T1, T1, X1);
-	fp2_sub(T2, T2, Y1);
+// 	fp2_sqr(T1, Z1);
+// 	fp2_mul(T2, T1, Z1);
+// 	fp2_mul(T1, T1, X2);
+// 	fp2_mul(T2, T2, Y2);
+// 	fp2_sub(T1, T1, X1);
+// 	fp2_sub(T2, T2, Y1);
 
-	if (fp2_is_zero(T1)) {
-		if(fp2_is_zero(T2)){
-			ep2_dbl_projc(R, Q);
-			return ;
-		}
-		else{
-			ep2_set_infty(R);
-			return ;
-		}
-	}
+// 	if (fp2_is_zero(T1)) {
+// 		if(fp2_is_zero(T2)){
+// 			ep2_dbl_projc(R, Q);
+// 			return ;
+// 		}
+// 		else{
+// 			ep2_set_infty(R);
+// 			return ;
+// 		}
+// 	}
 
-	fp2_mul(Z3, Z1, T1);
-	fp2_sqr(T3, T1);
-	fp2_mul(T4, T3, T1);
-	fp2_mul(T3, T3, X1);
-	fp2_dbl(T1, T3);
-	fp2_sqr(X3, T2);
-	fp2_sub(X3, X3, T1);
-	fp2_sub(X3, X3, T4);
-	fp2_sub(T3, T3, X3);
-	fp2_mul(T3, T3, T2);
-	fp2_mul(T4, T4, Y1);
-	fp2_sub(Y3, T3, T4);
+// 	fp2_mul(Z3, Z1, T1);
+// 	fp2_sqr(T3, T1);
+// 	fp2_mul(T4, T3, T1);
+// 	fp2_mul(T3, T3, X1);
+// 	fp2_dbl(T1, T3);
+// 	fp2_sqr(X3, T2);
+// 	fp2_sub(X3, X3, T1);
+// 	fp2_sub(X3, X3, T4);
+// 	fp2_sub(T3, T3, X3);
+// 	fp2_mul(T3, T3, T2);
+// 	fp2_mul(T4, T4, Y1);
+// 	fp2_sub(Y3, T3, T4);
 
-	fp2_copy(R->x, X3);
-	fp2_copy(R->y, Y3);
-	fp2_copy(R->z, Z3);
+// 	fp2_copy(R->x, X3);
+// 	fp2_copy(R->y, Y3);
+// 	fp2_copy(R->z, Z3);
 
-	fp2_free(T1);
-	fp2_free(T2);
-	fp2_free(T3);
-	fp2_free(T4);
-	fp2_free(X3);
-	fp2_free(Y3);
-	fp2_free(Z3);
-}
+// 	fp2_free(T1);
+// 	fp2_free(T2);
+// 	fp2_free(T3);
+// 	fp2_free(T4);
+// 	fp2_free(X3);
+// 	fp2_free(Y3);
+// 	fp2_free(Z3);
+// }
 
 static void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
 	const fp_t *XP = P->x;
@@ -1897,7 +1627,7 @@ static void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
 	fp2_mul(T3, T0, YT);
 	fp2_sub(T3, T3, T2);
 	fp2_mul(T0, T0, T3);
-	fp2_mul_fp(T0, T0, xQ);
+	sm9_fp2_mul_fp(T0, T0, xQ);
 	fp2_copy(a4, T0);
 
 	fp2_mul(T3, T3, XP);
@@ -1905,7 +1635,7 @@ static void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
 	fp2_sub(T1, T1, T3);
 	fp2_copy(a0, T1);
 
-	fp2_mul_fp(T2, T4, yQ);
+	sm9_fp2_mul_fp(T2, T4, yQ);
 	fp2_neg(T2, T2);
 	fp2_copy(a1, T2);
 
@@ -1977,7 +1707,7 @@ static void sm9_eval_g_line_no_den(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_
 	fp2_mul(T3, T0, YT);
 	fp2_sub(T3, T3, T2);
 	fp2_mul(T0, T0, T3);
-	fp2_mul_fp(T0, T0, xQ);
+	sm9_fp2_mul_fp(T0, T0, xQ);
 	fp2_copy(a4, T0);
 
 	fp2_mul(T3, T3, XP);
@@ -1985,7 +1715,7 @@ static void sm9_eval_g_line_no_den(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_
 	fp2_sub(T1, T1, T3);
 	fp2_copy(a0, T1);
 
-	fp2_mul_fp(T2, T4, yQ);
+	sm9_fp2_mul_fp(T2, T4, yQ);
 	fp2_neg(T2, T2);
 	fp2_copy(a1, T2);
 
@@ -2040,11 +1770,11 @@ void sm9_eval_g_tangent(fp12_t num, fp12_t den, ep2_t P, ep_t Q){
 	fp2_sqr(t0, ZP);
 	fp2_mul(t1, t0, ZP);
 	fp2_mul(b1, t1, YP);
-	fp2_mul_fp(t2, b1, yQ);
+	sm9_fp2_mul_fp(t2, b1, yQ);
 	fp2_neg(a1, t2);
 	fp2_sqr(t1, XP);
 	fp2_mul(t0, t0, t1);
-	fp2_mul_fp(t0, t0, xQ);
+	sm9_fp2_mul_fp(t0, t0, xQ);
 	fp2_mul_dig(t0, t0, 3);
 	fp2_mul(a4, t0, two_inv);
 	fp2_mul(t1, t1, XP);
@@ -2078,9 +1808,9 @@ static void sm9_final_exponent_hard_parter(fp12_t r, const fp12_t f)
 	bn_new(a2_t);
 	bn_new(nine_t);
 
-	bn_to_bn(a3_t,a3);
-	bn_to_bn(a2_t,a2);
-	bn_to_bn(nine_t,nine);
+	sm9_bn_to_bn(a3_t,a3);
+	sm9_bn_to_bn(a2_t,a2);
+	sm9_bn_to_bn(nine_t,nine);
 
 
 	fp12_t t0, t1, t2, t3;
@@ -2095,50 +1825,50 @@ static void sm9_final_exponent_hard_parter(fp12_t r, const fp12_t f)
 	fp12_new(t2);
 	fp12_new(t3);
 
-	fp12_pow(t0, f, a3_t);
+	sm9_fp12_pow(t0, f, a3_t);
 
-	//PERFORMANCE_TEST_NEW("fp12_pow(t0, f, a3_t)",fp12_pow(t0, f, a3_t));
+	//PERFORMANCE_TEST_NEW("sm9_fp12_pow(t0, f, a3_t)",sm9_fp12_pow(t0, f, a3_t));
 
-	fp12_inv_t(t0, t0);
+	sm9_fp12_inv_t(t0, t0);
 
-	fp12_frb_t(t1,t0,1);
-	//fp12_frobenius(t1, t0);
+	sm9_fp12_frb_t(t1,t0,1);
+	//sm9_fp12_frobenius(t1, t0);
 	
-	fp12_mul_t(t1, t0, t1);
+	sm9_fp12_mul_t(t1, t0, t1);
 
-	fp12_mul_t(t0, t0, t1);
+	sm9_fp12_mul_t(t0, t0, t1);
 	
-	fp12_frb_t(t2,f,1);
-	//fp12_frobenius(t2, f);
+	sm9_fp12_frb_t(t2,f,1);
+	//sm9_fp12_frobenius(t2, f);
 	
-	fp12_mul_t(t3, t2, f);
-	fp12_pow(t3, t3, nine_t);
+	sm9_fp12_mul_t(t3, t2, f);
+	sm9_fp12_pow(t3, t3, nine_t);
 
 
-	fp12_mul_t(t0, t0, t3);
-	fp12_sqr_t(t3, f);
-	fp12_sqr_t(t3, t3);
-	fp12_mul_t(t0, t0, t3);
-	fp12_sqr_t(t2, t2);
-	fp12_mul_t(t2, t2, t1);
+	sm9_fp12_mul_t(t0, t0, t3);
+	sm9_fp12_sqr_t(t3, f);
+	sm9_fp12_sqr_t(t3, t3);
+	sm9_fp12_mul_t(t0, t0, t3);
+	sm9_fp12_sqr_t(t2, t2);
+	sm9_fp12_mul_t(t2, t2, t1);
 	
-	fp12_frb_t(t1,f,2);
-	//PERFORMANCE_TEST_NEW("fp12_frb_t(t1, f,2)",fp12_frb_t(t1, f,2));
-	//fp12_frobenius2(t1, f);
+	sm9_fp12_frb_t(t1,f,2);
+	//PERFORMANCE_TEST_NEW("sm9_fp12_frb_t(t1, f,2)",sm9_fp12_frb_t(t1, f,2));
+	//sm9_fp12_frobenius2(t1, f);
 
-	fp12_mul_t(t1, t1, t2);
+	sm9_fp12_mul_t(t1, t1, t2);
 
-	fp12_pow(t2, t1, a2_t);
+	sm9_fp12_pow(t2, t1, a2_t);
 
 
 	bn_free(tmp);
 
-	fp12_mul_t(t0, t2, t0);
-	fp12_frb_t(t1,f,3);
-	//PERFORMANCE_TEST_NEW("fp12_frb_t(t1, f,3)",fp12_frb_t(t1, f,3));
-	//fp12_frobenius3(t1,f);
+	sm9_fp12_mul_t(t0, t2, t0);
+	sm9_fp12_frb_t(t1,f,3);
+	//PERFORMANCE_TEST_NEW("sm9_fp12_frb_t(t1, f,3)",sm9_fp12_frb_t(t1, f,3));
+	//sm9_fp12_frobenius3(t1,f);
 
-	fp12_mul_t(t1, t1, t0);
+	sm9_fp12_mul_t(t1, t1, t0);
 
 	fp12_copy(r, t1);
 
@@ -2148,7 +1878,7 @@ static void sm9_final_exponent_hard_parter(fp12_t r, const fp12_t f)
 	fp12_free(t3);
 }
 
-static void pp_pow_bn_t(fp12_t c, fp12_t a) {
+static void sm9_pp_pow_bn_t(fp12_t c, fp12_t a) {
 	fp12_t y0, y1, y2, y3,T0;
 	bn_t x;
 	const int *b;
@@ -2172,45 +1902,45 @@ static void pp_pow_bn_t(fp12_t c, fp12_t a) {
 		fp_prime_get_par(x);                
 		b = fp_prime_get_par_sps(&l);       
 
-		fp12_conv_cyc_t(c, a);
+		sm9_fp12_conv_cyc_t(c, a);
 
-		fp12_inv_cyc_t(y0,c);
-		fp12_pow_cyc_sps_t(T0, y0, b, l, RLC_POS);   
-		fp12_sqr_cyc_t(y3,T0);
-		//PERFORMANCE_TEST_NEW("RELIC 分圆子群", fp12_sqr_cyc_t(y3,T0));
-		fp12_frb_t(y2,y3,1);                         
-		fp12_mul_t(y2,y3,y2);
-		fp12_sqr_cyc_t(y2,y2);
-		fp12_mul_t(y2,y3,y2);
+		sm9_fp12_inv_cyc_t(y0,c);
+		sm9_fp12_pow_cyc_sps_t(T0, y0, b, l, RLC_POS);   
+		sm9_fp12_sqr_cyc_t(y3,T0);
+		//PERFORMANCE_TEST_NEW("RELIC 分圆子群", sm9_fp12_sqr_cyc_t(y3,T0));
+		sm9_fp12_frb_t(y2,y3,1);                         
+		sm9_fp12_mul_t(y2,y3,y2);
+		sm9_fp12_sqr_cyc_t(y2,y2);
+		sm9_fp12_mul_t(y2,y3,y2);
 
-		fp12_mul_t(y1,y3,T0);
-		fp12_pow_cyc_sps_t(T0, y1, b, l, RLC_NEG);
-		fp12_frb_t(y1,T0,2);
-		fp12_mul_t(y1,y0,y1);
-		fp12_inv_cyc_t(T0,T0);
-		fp12_frb_t(y3,T0,1);
-		//PERFORMANCE_TEST_NEW("RELIC fro", fp12_frb_t(y3,T0,1));
-		fp12_mul_t(y3,T0,y3);
-		fp12_sqr_cyc_t(T0,T0);
-		fp12_mul_t(y1,T0,y1);
+		sm9_fp12_mul_t(y1,y3,T0);
+		sm9_fp12_pow_cyc_sps_t(T0, y1, b, l, RLC_NEG);
+		sm9_fp12_frb_t(y1,T0,2);
+		sm9_fp12_mul_t(y1,y0,y1);
+		sm9_fp12_inv_cyc_t(T0,T0);
+		sm9_fp12_frb_t(y3,T0,1);
+		//PERFORMANCE_TEST_NEW("RELIC fro", sm9_fp12_frb_t(y3,T0,1));
+		sm9_fp12_mul_t(y3,T0,y3);
+		sm9_fp12_sqr_cyc_t(T0,T0);
+		sm9_fp12_mul_t(y1,T0,y1);
 		
-		fp12_pow_cyc_sps_t(T0, y3, b, l, RLC_NEG);
-		fp12_sqr_cyc_t(T0,T0);
-		fp12_inv_cyc_t(T0,T0);
-		fp12_mul_t(y3,T0,y3);
+		sm9_fp12_pow_cyc_sps_t(T0, y3, b, l, RLC_NEG);
+		sm9_fp12_sqr_cyc_t(T0,T0);
+		sm9_fp12_inv_cyc_t(T0,T0);
+		sm9_fp12_mul_t(y3,T0,y3);
 		
-		fp12_frb_t(T0,c,1);
-		fp12_frb_t(y0,c,2);
-		fp12_mul_t(y0,T0,y0);
-		fp12_frb_t(T0,c,3);
-		fp12_mul_t(y0,T0,y0);
+		sm9_fp12_frb_t(T0,c,1);
+		sm9_fp12_frb_t(y0,c,2);
+		sm9_fp12_mul_t(y0,T0,y0);
+		sm9_fp12_frb_t(T0,c,3);
+		sm9_fp12_mul_t(y0,T0,y0);
 
-		fp12_sqr_cyc_t(T0,y3);
-		fp12_mul_t(T0,T0,y2);
-		fp12_mul_t(y3,T0,y0);
-		fp12_mul_t(T0,T0,y1);
-		fp12_sqr_cyc_t(T0,T0);
-		fp12_mul_t(c,T0,y3);
+		sm9_fp12_sqr_cyc_t(T0,y3);
+		sm9_fp12_mul_t(T0,T0,y2);
+		sm9_fp12_mul_t(y3,T0,y0);
+		sm9_fp12_mul_t(T0,T0,y1);
+		sm9_fp12_sqr_cyc_t(T0,T0);
+		sm9_fp12_mul_t(c,T0,y3);
 
 
 	}
@@ -2283,54 +2013,45 @@ void sm9_pairing(fp12_t r, const ep2_t Q, const ep_t P){
 	for(size_t i = 0; i < strlen(abits); i++)
 	{
 		// c)
-		fp12_sqr_t(f_num, f_num);
-		fp12_sqr_t(f_den, f_den);
+		sm9_fp12_sqr_t(f_num, f_num);
 
 		sm9_eval_g_tangent(g_num, g_den, T, P);
-		// PERFORMANCE_TEST("sm9_eval_g_tangent",sm9_eval_g_tangent(g_num, g_den, T, P),10000);
-
-		fp12_mul_t(f_num, f_num, g_num);
-		fp12_mul_sparse(f_den, f_den, g_den);
+		sm9_fp12_mul_sparse(f_num, f_num, g_num);
 
 		ep2_dbl_projc(T, T);
 		// c.2)
 		if (abits[i] == '1'){
-			sm9_eval_g_line(g_num, g_den, T, Q, P);
-			// PERFORMANCE_TEST("sm9_eval_g_line",sm9_eval_g_line(g_num, g_den, T, Q, P),10000);
-			fp12_mul_t(f_num, f_num, g_num);
-			fp12_mul_sparse2(f_den, f_den, g_den);
+			sm9_eval_g_line_no_den(g_num, g_den, T, Q, P);
+			sm9_fp12_mul_sparse(f_num, f_num, g_num);
 
 			ep2_add_projc(T, T, Q);  // T = T + Q
 		}
 		else if(abits[i] == '2'){
-			sm9_eval_g_line(g_num, g_den, T, neg_Q, P);
-			fp12_mul_t(f_num, f_num, g_num);
-			fp12_mul_sparse2(f_den, f_den, g_den);
+			sm9_eval_g_line_no_den(g_num, g_den, T, neg_Q, P);
+			sm9_fp12_mul_sparse(f_num, f_num, g_num);
+
 			ep2_add_projc(T, T, neg_Q);  // T = T - Q
 		}
 	}
 	// d)
-	ep2_pi1(Q1, Q);  // Q1 = pi_q(Q)
-	ep2_pi2(Q2, Q);  // Q2 = pi_{q^2}(Q), Q2 = -Q2
+	sm9_ep2_pi1(Q1, Q);  // Q1 = pi_q(Q)
+	sm9_ep2_pi2(Q2, Q);  // Q2 = pi_{q^2}(Q), Q2 = -Q2
 	
 	// e)
 	sm9_eval_g_line(g_num, g_den, T, Q1, P);  // g = g_{T,Q1}(P)
-	fp12_mul_t(f_num, f_num, g_num);  // f = f * g = f * g_{T,Q1}(P)
-	fp12_mul_sparse2(f_den, f_den, g_den);
+	sm9_fp12_mul_sparse(f_num, f_num, g_num);  // f = f * g = f * g_{T,Q1}(P)
 	ep2_add_projc(T, T, Q1);  // T = T + Q1
-
 	// f)
 	sm9_eval_g_line(g_num, g_den, T, Q2, P);  // g = g_{T,-Q2}(P)
-	fp12_mul_t(f_num, f_num, g_num);  // f = f * g = f * g_{T,-Q2}(P)
-	fp12_mul_sparse2(f_den, f_den, g_den);
+	sm9_fp12_mul_sparse(f_num, f_num, g_num);  // f = f * g = f * g_{T,-Q2}(P)
+	// sm9_fp12_mul_sparse2(f_den, f_den, g_den);
 	//	ep2_add(T, T, Q2);  // T = T - Q2
 
 	// g)
-	fp12_inv_t(f_den, f_den);  // f_den = f_den^{-1}
-
-	fp12_mul_t(r, f_num, f_den);  // r = f_num*f_den = f
-
-	pp_pow_bn_t(r,r); // r = f^{(q^12-1)/r'}
+	// sm9_fp12_inv_t(f_den, f_den);  // f_den = f_den^{-1}
+	// sm9_fp12_mul_t(r, f_num, f_den);  // r = f_num*f_den = f
+	fp12_copy(r, f_num);
+	sm9_pp_pow_bn_t(r,r); // r = f^{(q^12-1)/r'}
 
 	ep_free(_p);
 	bn_free(n);
@@ -2349,19 +2070,6 @@ void sm9_pairing(fp12_t r, const ep2_t Q, const ep_t P){
 	return ;
 }
 
-
-void sm9_pairing_omp(fp12_t r_arr[], const ep2_t Q_arr[], const ep_t P_arr[], const size_t arr_size, const size_t threads_num){
-	omp_set_num_threads(threads_num);	
-	#pragma omp parallel	
-	{
-		int id = omp_get_thread_num();
-		printf("id=%d\n", id);
-		for (size_t i = 0; i < arr_size; i+=threads_num)
-		{
-			sm9_pairing(r_arr[(i+id)%arr_size], Q_arr[(i+id)%arr_size], P_arr[(i+id)%arr_size]);
-		}
-	}
-}
 
 static int sm9_barrett_bn_cmp(const sm9_barrett_bn_t a, const sm9_barrett_bn_t b)
 {
@@ -2515,7 +2223,7 @@ void sm9_fn_from_hash(bn_t h, const uint8_t Ha[40])
 		sm9_bn_sub(h_bn, h_bn, SM9_N_MINUS_ONE);
 	}
 
-	bn_to_bn(h, h_bn);
+	sm9_bn_to_bn(h, h_bn);
 	bn_add_dig(h,h,1);
 
 }
@@ -2870,7 +2578,7 @@ int sm9_kem_encrypt(const SM9_ENC_KEY *mpk, const char *id, size_t idlen,
 		sm9_pairing(w,SM9_P2,mpk->Ppube);
 
 		// A5: w = g^r
-		fp12_pow(w, w, r);
+		sm9_fp12_pow(w, w, r);
 		fp12_write_bin(wbuf,32*12,w,0);
 		for(int i = 0;i<384;i++){
 			fubw[(11-i/32)*32+i%32] = wbuf[i];
@@ -2997,472 +2705,6 @@ int sm9_do_decrypt(const SM9_ENC_KEY *key, const char *id, size_t idlen,
 	return 1;
 }
 
-int sm9_exchange_A1(const SM9_ENC_KEY *usr, const char *id, size_t idlen, ep_t Ra, bn_t ra){
-	
-	bn_t N;
-	bn_null(N);
-	bn_new(N);
-
-	sm9_hash1(ra, id, idlen, SM9_HID_EXCH);
-	ep_mul_gen(Ra,ra);
-	ep_add(Ra,Ra,usr->Ppube);
-	//just for correctness test
-	char exch_ra[] = "5879DD1D51E175946F23B1B41E93BA31C584AE59A426EC1046A4D03B06C8";
-
-	// A2: rand r in [1, N-1]
-	bn_read_str(N,SM9_N,strlen(SM9_N),16);
-	bn_sub_dig(N,N,1);
-	do{
-		bn_rand(ra,RLC_POS,256);
-	}while((bn_cmp_dig(ra,1) == -1) || (bn_cmp(ra,N) == 1));
-	bn_read_str(ra,exch_ra,strlen(exch_ra),16);
-	// A3: R = r * Q
-	ep_mul(Ra,Ra,ra);
-	return 1;
-}
-
-int sm9_exchange_B1_without_check(const SM9_ENC_KEY *usr,fp12_t g_1,fp12_t g_2,fp12_t g_3,ep_t Ra,ep_t Rb,const char *ida,size_t idalen,const char *idb, size_t idblen,size_t klen,uint8_t *kbuf){
-
-	SM3_KDF_CTX kdf_ctx;
-
-	g2_t gen2;
-	g2_null(gen2);
-	g2_new(gen2);	
-
-	ep_t tmp;
-	ep_null(tmp);
-	ep_new(tmp);
-
-	g2_get_gen(gen2);
-
-	bn_t r,N;
-	bn_null(r);
-	bn_new(r);
-	bn_null(N);
-	bn_new(N);
-
-	uint8_t g1buf[32 * 12];
-	uint8_t g2buf[32 * 12];
-	uint8_t g3buf[32 * 12];
-	uint8_t g1_real[32 * 12];
-	uint8_t g2_real[32 * 12];
-	uint8_t g3_real[32 * 12];
-
-	uint8_t Rbbuf[65];
-	uint8_t Rabuf[65];
-	
-	uint8_t eighty_two[1] = {0x82};
-
-	sm9_hash1(r, ida, idalen, SM9_HID_EXCH);
-	ep_mul_gen(Rb,r);
-	ep_add(Rb,Rb,usr->Ppube);
-	//just for correctness test
-	char exch_rb[] = "18B98C44BEF9F8537FB7D071B2C928B3BC65BD3D69E1EEE213564905634FE";
-
-	// A2: rand r in [1, N-1]
-	bn_read_str(N,SM9_N,strlen(SM9_N),16);
-	bn_sub_dig(N,N,1);
-	do{
-		bn_rand(r,RLC_POS,256);
-	}while((bn_cmp_dig(r,1) == -1) || (bn_cmp(r,N) == 1));
-	bn_read_str(r,exch_rb,strlen(exch_rb),16);
-	// A3: R = r * Q
-	ep_mul(Rb,Rb,r);
-
-	ep_write_bin(Rabuf,65,Ra,0);
-	ep_write_bin(Rbbuf,65,Rb,0);
-
-	sm9_pairing(g_1,usr->de,Ra);
-	fp12_pow(g_3,g_1,r);
-
-	//sm9_pairing(g_2,gen2,usr->);Ppube
-	//fp12_pow(g_2,g_2,r);
-	ep_mul(tmp,usr->Ppube,r);
-	sm9_pairing(g_2,gen2,tmp);
-
-	fp12_write_bin(g1buf,32*12,g_1,0);
-	fp12_write_bin(g2buf,32*12,g_2,0);
-	fp12_write_bin(g3buf,32*12,g_3,0);
-
-	for(int i = 0;i<384;i++){
-		g1_real[(11-i/32)*32+i%32] = g1buf[i];
-		g2_real[(11-i/32)*32+i%32] = g2buf[i];
-		g3_real[(11-i/32)*32+i%32] = g3buf[i];
-	}
-
-	sm3_kdf_init(&kdf_ctx, klen);
-	sm3_kdf_update(&kdf_ctx, (uint8_t *)ida, idalen);
-	sm3_kdf_update(&kdf_ctx, (uint8_t *)idb, idblen);
-	sm3_kdf_update(&kdf_ctx, Rabuf + 1, 64);
-	sm3_kdf_update(&kdf_ctx, Rbbuf + 1, 64);
-	sm3_kdf_update(&kdf_ctx, g1_real,sizeof(g1_real));
-	sm3_kdf_update(&kdf_ctx, g2_real,sizeof(g2_real));
-	sm3_kdf_update(&kdf_ctx, g3_real,sizeof(g3_real));
-	sm3_kdf_finish(&kdf_ctx, kbuf);
-
-	ep_free(tmp);
-	g2_free(gen2);
-	bn_free(r);
-	bn_free(N);
-
-	return 1;
-}
-
-int sm9_exchange_B1(const SM9_ENC_KEY *usr,fp12_t g_1,fp12_t g_2,fp12_t g_3,ep_t Ra,ep_t Rb,const char *ida,size_t idalen,const char *idb, size_t idblen,size_t klen,uint8_t *kbuf,size_t sblen,size_t sb){
-
-	if( sblen < 32 ){
-		RLC_THROW(ERR_NO_BUFFER);
-		return -1;
-	}
-
-	SM3_KDF_CTX kdf_ctx;
-	SM3_CTX sb_ctx;
-
-	g2_t gen2;
-	g2_null(gen2);
-	g2_new(gen2);	
-
-	ep_t tmp;
-	ep_null(tmp);
-	ep_new(tmp);
-
-	g2_get_gen(gen2);
-
-	bn_t r,N;
-	bn_null(r);
-	bn_new(r);
-	bn_null(N);
-	bn_new(N);
-
-	uint8_t g1buf[32 * 12];
-	uint8_t g2buf[32 * 12];
-	uint8_t g3buf[32 * 12];
-	uint8_t g1_real[32 * 12];
-	uint8_t g2_real[32 * 12];
-	uint8_t g3_real[32 * 12];
-
-	uint8_t Rbbuf[65];
-	uint8_t Rabuf[65];
-	
-	uint8_t eighty_two[1] = {0x82};
-
-	sm9_hash1(r, ida, idalen, SM9_HID_EXCH);
-	ep_mul_gen(Rb,r);
-	ep_add(Rb,Rb,usr->Ppube);
-	//just for correctness test
-	char exch_rb[] = "18B98C44BEF9F8537FB7D071B2C928B3BC65BD3D69E1EEE213564905634FE";
-
-	// A2: rand r in [1, N-1]
-	bn_read_str(N,SM9_N,strlen(SM9_N),16);
-	bn_sub_dig(N,N,1);
-	do{
-		bn_rand(r,RLC_POS,256);
-	}while((bn_cmp_dig(r,1) == -1) || (bn_cmp(r,N) == 1));
-	bn_read_str(r,exch_rb,strlen(exch_rb),16);
-	// A3: R = r * Q
-	ep_mul(Rb,Rb,r);
-
-	ep_write_bin(Rabuf,65,Ra,0);
-	ep_write_bin(Rbbuf,65,Rb,0);
-
-	sm9_pairing(g_1,usr->de,Ra);
-	fp12_pow(g_3,g_1,r);
-
-	//sm9_pairing(g_2,gen2,usr->Ppube);
-	//fp12_pow(g_2,g_2,r);
-	ep_mul(tmp,usr->Ppube,r);
-	sm9_pairing(g_2,gen2,tmp);
-
-	fp12_write_bin(g1buf,32*12,g_1,0);
-	fp12_write_bin(g2buf,32*12,g_2,0);
-	fp12_write_bin(g3buf,32*12,g_3,0);
-
-	for(int i = 0;i<384;i++){
-		g1_real[(11-i/32)*32+i%32] = g1buf[i];
-		g2_real[(11-i/32)*32+i%32] = g2buf[i];
-		g3_real[(11-i/32)*32+i%32] = g3buf[i];
-	}
-
-	sm3_kdf_init(&kdf_ctx, klen);
-	sm3_kdf_update(&kdf_ctx, (uint8_t *)ida, idalen);
-	sm3_kdf_update(&kdf_ctx, (uint8_t *)idb, idblen);
-	sm3_kdf_update(&kdf_ctx, Rabuf + 1, 64);
-	sm3_kdf_update(&kdf_ctx, Rbbuf + 1, 64);
-	sm3_kdf_update(&kdf_ctx, g1_real,sizeof(g1_real));
-	sm3_kdf_update(&kdf_ctx, g2_real,sizeof(g2_real));
-	sm3_kdf_update(&kdf_ctx, g3_real,sizeof(g3_real));
-	sm3_kdf_finish(&kdf_ctx, kbuf);
-
-	sm3_init(&sb_ctx);
-    sm3_update(&sb_ctx, g2_real,sizeof(g2_real));
-	sm3_update(&sb_ctx, g3_real,sizeof(g3_real));
-	sm3_update(&sb_ctx, (uint8_t *)ida, idalen);
-	sm3_update(&sb_ctx, (uint8_t *)idb, idblen);
-	sm3_update(&sb_ctx, Rabuf + 1, 64);
-	sm3_update(&sb_ctx, Rbbuf + 1, 64);
-	sm3_finish(&sb_ctx, sb);
-
-	sm3_init(&sb_ctx);
-	sm3_update(&sb_ctx, eighty_two,sizeof(eighty_two));
-	sm3_update(&sb_ctx, g1_real,sizeof(g1_real));
-	sm3_update(&sb_ctx, sb,sblen);
-	sm3_finish(&sb_ctx, sb);
-
-	ep_free(tmp);
-	g2_free(gen2);
-	bn_free(r);
-	bn_free(N);
-
-	return 1;
-}
-
-int sm9_exchange_A2_without_check(const SM9_ENC_KEY *usr,ep_t Ra,ep_t Rb,bn_t ra,const char *ida,size_t idalen,const char *idb, size_t idblen,size_t klen,uint8_t *kbuf){
-
-	SM3_KDF_CTX kdf_ctx;
-
-	fp12_t g_1;
-	fp12_null(g_1);
-	fp12_new(g_1);
-	fp12_t g_3;
-	fp12_null(g_3);
-	fp12_new(g_3);
-	fp12_t g_2;
-	fp12_null(g_2);
-	fp12_new(g_2);
-
-	g2_t gen2;
-	g2_null(gen2);
-	g2_new(gen2);	
-	g2_get_gen(gen2);
-
-	ep_t tmp;
-	ep_null(tmp);
-	ep_new(tmp);
-
-	uint8_t g1buf[32 * 12];
-	uint8_t g2buf[32 * 12];
-	uint8_t g3buf[32 * 12];
-	uint8_t g1_real[32 * 12];
-	uint8_t g2_real[32 * 12];
-	uint8_t g3_real[32 * 12];
-	uint8_t Rbbuf[65];
-	uint8_t Rabuf[65];
-	uint8_t dgst[32];
-
-	//sm9_pairing(g_1,gen2,usr->Ppube);
-	//fp12_pow(g_1,g_1,ra);
-	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_1,gen2,usr->Ppube);fp12_pow(g_1,g_1,ra));
-	//PERFORMANCE_TEST_NEW("e^r faster",ep_mul(tmp,usr->Ppube,ra);sm9_pairing(g_1,gen2,tmp));
-	ep_mul(tmp,usr->Ppube,ra);
-	sm9_pairing(g_1,gen2,tmp);
-
-	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_2,usr->de,Rb);fp12_pow(g_3,g_2,ra));
-	sm9_pairing(g_2,usr->de,Rb);
-	fp12_pow(g_3,g_2,ra);
-	//PERFORMANCE_TEST_NEW("e^r low",sm9_pairing(g_2,usr->de,Rb);ep_mul(tmp,Rb,ra);sm9_pairing(g_3,usr->de,tmp));
-	
-	fp12_write_bin(g1buf,32*12,g_1,0);
-	fp12_write_bin(g2buf,32*12,g_2,0);
-	fp12_write_bin(g3buf,32*12,g_3,0);
-
-	for(int i = 0;i<384;i++){
-		g1_real[(11-i/32)*32+i%32] = g1buf[i];
-		g2_real[(11-i/32)*32+i%32] = g2buf[i];
-		g3_real[(11-i/32)*32+i%32] = g3buf[i];
-	}
-
-	ep_write_bin(Rabuf,65,Ra,0);
-	ep_write_bin(Rbbuf,65,Rb,0);
-
-	sm3_kdf_init(&kdf_ctx, klen);
-	sm3_kdf_update(&kdf_ctx, (uint8_t *)ida, idalen);
-	sm3_kdf_update(&kdf_ctx, (uint8_t *)idb, idblen);
-	sm3_kdf_update(&kdf_ctx, Rabuf + 1, 64);
-	sm3_kdf_update(&kdf_ctx, Rbbuf + 1, 64);
-	sm3_kdf_update(&kdf_ctx, g1_real,sizeof(g1_real));
-	sm3_kdf_update(&kdf_ctx, g2_real,sizeof(g2_real));
-	sm3_kdf_update(&kdf_ctx, g3_real,sizeof(g3_real));
-	sm3_kdf_finish(&kdf_ctx, kbuf);
-	printf("session key is\n");
-	print_bytes(kbuf,klen);
-
-	fp12_free(g_1);
-	fp12_free(g_2);
-	fp12_free(g_3);
-	g2_free(gen2);
-	ep_free(tmp);
-	return 1;
-
-}
-
-int sm9_exchange_A2(const SM9_ENC_KEY *usr,ep_t Ra,ep_t Rb,bn_t ra,const char *ida,size_t idalen,const char *idb, size_t idblen,size_t klen,uint8_t *kbuf,size_t salen,uint8_t *sa,size_t datalen,uint8_t *data){
-
-	if(salen < 32 || datalen < 32){
-		RLC_THROW(ERR_NO_BUFFER);
-		return -1;
-	}
-
-	SM3_KDF_CTX kdf_ctx;
-	SM3_CTX sa_ctx;
-
-	fp12_t g_1;
-	fp12_null(g_1);
-	fp12_new(g_1);
-	fp12_t g_3;
-	fp12_null(g_3);
-	fp12_new(g_3);
-	fp12_t g_2;
-	fp12_null(g_2);
-	fp12_new(g_2);
-
-	g2_t gen2;
-	g2_null(gen2);
-	g2_new(gen2);	
-	g2_get_gen(gen2);
-
-	ep_t tmp;
-	ep_null(tmp);
-	ep_new(tmp);
-
-	uint8_t g1buf[32 * 12];
-	uint8_t g2buf[32 * 12];
-	uint8_t g3buf[32 * 12];
-	uint8_t g1_real[32 * 12];
-	uint8_t g2_real[32 * 12];
-	uint8_t g3_real[32 * 12];
-	uint8_t Rbbuf[65];
-	uint8_t Rabuf[65];
-	uint8_t dgst[32];
-
-	uint8_t eighty_two_and_three[2] = {0x82,0x83};
-
-	//sm9_pairing(g_1,gen2,usr->Ppube);
-	//fp12_pow(g_1,g_1,ra);
-	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_1,gen2,usr->Ppube);fp12_pow(g_1,g_1,ra));
-	//PERFORMANCE_TEST_NEW("e^r faster",ep_mul(tmp,usr->Ppube,ra);sm9_pairing(g_1,gen2,tmp));
-	ep_mul(tmp,usr->Ppube,ra);
-	sm9_pairing(g_1,gen2,tmp);
-
-	//PERFORMANCE_TEST_NEW("e^r",sm9_pairing(g_2,usr->de,Rb);fp12_pow(g_3,g_2,ra));
-	sm9_pairing(g_2,usr->de,Rb);
-	fp12_pow(g_3,g_2,ra);
-	//PERFORMANCE_TEST_NEW("e^r low",sm9_pairing(g_2,usr->de,Rb);ep_mul(tmp,Rb,ra);sm9_pairing(g_3,usr->de,tmp));
-	
-	fp12_write_bin(g1buf,32*12,g_1,0);
-	fp12_write_bin(g2buf,32*12,g_2,0);
-	fp12_write_bin(g3buf,32*12,g_3,0);
-
-	for(int i = 0;i<384;i++){
-		g1_real[(11-i/32)*32+i%32] = g1buf[i];
-		g2_real[(11-i/32)*32+i%32] = g2buf[i];
-		g3_real[(11-i/32)*32+i%32] = g3buf[i];
-	}
-
-	ep_write_bin(Rabuf,65,Ra,0);
-	ep_write_bin(Rbbuf,65,Rb,0);
-
-	sm3_init(&sa_ctx);
-    sm3_update(&sa_ctx, g2_real,sizeof(g2_real));
-	sm3_update(&sa_ctx, g3_real,sizeof(g3_real));
-	sm3_update(&sa_ctx, (uint8_t *)ida, idalen);
-	sm3_update(&sa_ctx, (uint8_t *)idb, idblen);
-	sm3_update(&sa_ctx, Rabuf + 1, 64);
-	sm3_update(&sa_ctx, Rbbuf + 1, 64);
-	sm3_finish(&sa_ctx, dgst);
-
-	sm3_init(&sa_ctx);
-	sm3_update(&sa_ctx, eighty_two_and_three+1,sizeof(eighty_two_and_three)/2);
-	sm3_update(&sa_ctx, g1_real,sizeof(g1_real));
-	sm3_update(&sa_ctx, dgst,sizeof(dgst));
-	sm3_finish(&sa_ctx, sa);
-
-	sm3_init(&sa_ctx);
-	sm3_update(&sa_ctx, eighty_two_and_three,sizeof(eighty_two_and_three)/2);
-	sm3_update(&sa_ctx, g1_real,sizeof(g1_real));
-	sm3_update(&sa_ctx, dgst,sizeof(dgst));
-	sm3_finish(&sa_ctx, dgst);
-
-	if(memcmp(dgst,data,32) != 0){
-		printf("ERROR:key exchange fail!\n");
-		return -1;
-	}
-
-	sm3_kdf_init(&kdf_ctx, klen);
-	sm3_kdf_update(&kdf_ctx, (uint8_t *)ida, idalen);
-	sm3_kdf_update(&kdf_ctx, (uint8_t *)idb, idblen);
-	sm3_kdf_update(&kdf_ctx, Rabuf + 1, 64);
-	sm3_kdf_update(&kdf_ctx, Rbbuf + 1, 64);
-	sm3_kdf_update(&kdf_ctx, g1_real,sizeof(g1_real));
-	sm3_kdf_update(&kdf_ctx, g2_real,sizeof(g2_real));
-	sm3_kdf_update(&kdf_ctx, g3_real,sizeof(g3_real));
-	sm3_kdf_finish(&kdf_ctx, kbuf);
-	//printf("session key is:\n");
-	//print_bytes(kbuf,klen);
-
-	fp12_free(g_1);
-	fp12_free(g_2);
-	fp12_free(g_3);
-	g2_free(gen2);
-	ep_free(tmp);
-	return 1;
-}
-
-int sm9_exchange_B2(fp12_t g_1,fp12_t g_2,fp12_t g_3,ep_t Ra,ep_t Rb,const char *ida,size_t idalen,const char *idb, size_t idblen,size_t datalen,uint8_t *data){
-	if( datalen < 32 ){
-		RLC_THROW(ERR_NO_BUFFER);
-		return -1;
-	}
-	SM3_CTX sb_ctx;
-
-	uint8_t Rbbuf[65];
-	uint8_t Rabuf[65];
-	uint8_t g1buf[32 * 12];
-	uint8_t g2buf[32 * 12];
-	uint8_t g3buf[32 * 12];
-	uint8_t g1_real[32 * 12];
-	uint8_t g2_real[32 * 12];
-	uint8_t g3_real[32 * 12];
-	uint8_t dgst[32];
-	uint8_t eighty_three[1] = {0x83};
-
-
-	ep_write_bin(Rabuf,65,Ra,0);
-	ep_write_bin(Rbbuf,65,Rb,0);
-
-	fp12_write_bin(g1buf,32*12,g_1,0);
-	fp12_write_bin(g2buf,32*12,g_2,0);
-	fp12_write_bin(g3buf,32*12,g_3,0);
-
-	for(int i = 0;i<384;i++){
-		g1_real[(11-i/32)*32+i%32] = g1buf[i];
-		g2_real[(11-i/32)*32+i%32] = g2buf[i];
-		g3_real[(11-i/32)*32+i%32] = g3buf[i];
-	}
-
-	sm3_init(&sb_ctx);
-    sm3_update(&sb_ctx, g2_real,sizeof(g2_real));
-	sm3_update(&sb_ctx, g3_real,sizeof(g3_real));
-	sm3_update(&sb_ctx, (uint8_t *)ida, idalen);
-	sm3_update(&sb_ctx, (uint8_t *)idb, idblen);
-	sm3_update(&sb_ctx, Rabuf + 1, 64);
-	sm3_update(&sb_ctx, Rbbuf + 1, 64);
-	sm3_finish(&sb_ctx, dgst);
-	sm3_init(&sb_ctx);
-	sm3_update(&sb_ctx, eighty_three,sizeof(eighty_three));
-	sm3_update(&sb_ctx, g1_real,sizeof(g1_real));
-	sm3_update(&sb_ctx, dgst,sizeof(dgst));
-	sm3_finish(&sb_ctx, dgst);
-
-	if(memcmp(dgst,data,32) != 0){
-		printf("ERROR:key exchange fail!\n");
-		return -1;
-	}
-	else{
-		//printf("key exchange sussess!\n");
-	}
-	return 1;
-}
-
 int sm9_encrypt(const SM9_ENC_KEY *mpk, const char *id, size_t idlen,
 	const uint8_t *in, size_t inlen, uint8_t *out, size_t *outlen)
 {
@@ -3566,7 +2808,7 @@ int sm9_do_sign(const fp12_t g_in, const SM9_SIGN_KEY *key, const SM3_CTX *sm3_c
 		bn_read_str(r, rr, strlen(rr), 16);
 
 		// A3: w = g^r
-		fp12_pow(w, g, r);
+		sm9_fp12_pow(w, g, r);
 		fp12_write_bin(wbuf, 32*12, w, 0);  // pack表示是否压缩
 		// A4: h = H2(M || w, N)
 		// hlen = 8*(5*bitlen(N)/32) = 8*40，8*40表示的是比特长度，也就是40字节
@@ -3651,9 +2893,9 @@ int wb_sm9_genT(fp12_t T1[256], ep_t T2[256], fp12_t T3[256], ep_t T4[256],  con
 		bn_rand_mod(x, N);
 		bn_rand_mod(y, N);
 
-		fp12_pow(T1[i], g, x);
+		sm9_fp12_pow(T1[i], g, x);
 		ep_mul(T2[i], key->ds, x);
-		fp12_pow(T3[i], g, y);
+		sm9_fp12_pow(T3[i], g, y);
 		
 		// yi = yi - 2^{i-1}
 		bn_sub(y, y, tmp);
@@ -3866,7 +3108,7 @@ int wb_sm9_do_verify(fp12_t T3[256], const SM9_SIGN_KEY *mpk, const char *id, si
 	// B3: g = e(P1, Ppubs)
 	sm9_pairing(g, mpk->Ppubs, SM9_P1);
 	// B4: t = g^h
-	fp12_pow(t, g, sig->h);
+	sm9_fp12_pow(t, g, sig->h);
 
 	// B5: h1 = H1(ID || hid, N)
 	sm9_hash1(h1, id, idlen, SM9_HID_SIGN);
@@ -3878,11 +3120,11 @@ int wb_sm9_do_verify(fp12_t T3[256], const SM9_SIGN_KEY *mpk, const char *id, si
 
 	// B7: u = e(S, P)
 	sm9_pairing(u, P, sig->S);
-	fp12_inv_t(u1, u1);
+	sm9_fp12_inv_t(u1, u1);
 	fp12_mul(u, u, u1);
 
 	// B8: w = u * t
-	fp12_mul_t(w, u, t);
+	sm9_fp12_mul_t(w, u, t);
 	//sm9_fp12_to_bytes(w, wbuf);
 	fp12_write_bin(wbuf, 32*12, w, 0);
 	for(int i = 0;i<384;i++){
@@ -4024,7 +3266,7 @@ int sm9_cosign_A1(SM9_COSIGN_KEYA *keya, fp12_t g, bn_t r1, fp12_t w1)
     // 2. g = e(Ppubs, P1)
 //    sm9_pairing(g, keya->Ppubs, P1);
 	// 3. w1 = g^r1
-    fp12_pow(w1, g, r1);
+    sm9_fp12_pow(w1, g, r1);
     return 1;
 }
 
@@ -4061,8 +3303,8 @@ int sm9_cosign_B1(SM9_COSIGN_KEYB *keyb, fp12_t g, const uint8_t *data, size_t d
     bn_read_str(r2, r2_str, strlen(r2_str), 16);
 
     // 2. w2 = (g^r2 * w1)^{dIDB^-1}
-    fp12_pow(w2, g, r2);
-    fp12_pow(w2, w2, keyb->dIDB_inv);  // precompute dIDB^-1
+    sm9_fp12_pow(w2, g, r2);
+    sm9_fp12_pow(w2, w2, keyb->dIDB_inv);  // precompute dIDB^-1
 
     // 3. h = H2(m||w2, N)
     fp12_write_bin(wbuf, 32*12, w2, 0);  // pack表示是否压缩
@@ -4228,7 +3470,7 @@ int sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 
 	sm9_pairing(g, mpk->Ppubs, SM9_P1);
 	// B4: t = g^h
-	fp12_pow(t, g, sig->h);
+	sm9_fp12_pow(t, g, sig->h);
 
 	// B5: h1 = H1(ID || hid, N)
 	sm9_hash1(h1, id, idlen, SM9_HID_SIGN);
@@ -4243,7 +3485,7 @@ int sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 
 
 	// B8: w = u * t
-	fp12_mul_t(w, u, t);
+	sm9_fp12_mul_t(w, u, t);
 	//sm9_fp12_to_bytes(w, wbuf);
 	fp12_write_bin(wbuf, 32*12, w, 0);
 

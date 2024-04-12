@@ -42,7 +42,111 @@
 #include "relic_bn.h"
 #include "relic_ec.h"
 #include "relic_pc.h"
-//#include "relic_mpc.h"
+
+/*============================================================================*/
+/* SM9 definitions.                                                          */
+/*============================================================================*/
+#include "gmssl/sm3.h"
+#include "gmssl/error.h"
+#include "gmssl/mem.h"
+#include "gmssl/asn1.h"
+
+
+
+#define SM9_N		"B640000002A3A6F1D603AB4FF58EC74449F2934B18EA8BEEE56EE19CD69ECF25"
+#define SM9_HID_SIGN		0x01
+#define SM9_HID_EXCH		0x02
+#define SM9_HID_ENC		    0x03
+
+#define SM9_HASH1_PREFIX	0x01
+#define SM9_HASH2_PREFIX	0x02
+
+#define SM9_MAX_PLAINTEXT_SIZE  255
+#define SM9_MAX_CIPHERTEXT_SIZE 367 
+
+#define SM9_ENC_TYPE_XOR	0
+#define SM9_ENC_TYPE_ECB	1
+#define SM9_ENC_TYPE_CBC	2
+#define SM9_ENC_TYPE_OFB	4
+#define SM9_ENC_TYPE_CFB	8
+
+typedef uint64_t sm9_bn_t[8];
+typedef uint64_t sm9_barrett_bn_t[9];
+typedef sm9_bn_t sm9_fn_t;
+
+typedef struct {
+	bn_t h;
+	ep_t S;
+} SM9_SIGNATURE;
+
+typedef struct {
+	ep_t ds;      // [t2]P1, t2 = ks*t1_inv, t1 = H1(IDA||hid, N)+ks
+	ep2_t Ppubs;  // Ppubs = ks * P2
+} SM9_SIGN_KEY;
+
+typedef struct {
+	ep2_t Ppubs; // Ppubs = ks * P2
+	bn_t ks;     // sm9_fn_t
+} SM9_SIGN_MASTER_KEY;
+
+typedef struct {
+	SM3_CTX sm3_ctx;
+} SM9_SIGN_CTX;
+
+typedef struct {
+    ep2_t Ppubs; // Ppubs = ks * P2
+    ep_t DIDA;     // 私钥分片1：DIDA = [d1]P1
+} SM9_COSIGN_KEYA;
+
+typedef struct {
+    bn_t dIDB;     // 私钥分片2：dIDB = d2 = d1^-1 * t2
+    bn_t dIDB_inv;
+} SM9_COSIGN_KEYB;
+
+typedef struct {
+    SM3_CTX sm3_ctx;
+} SM9_COSIGN_CTX;
+
+typedef struct {
+	ep_t Ppube; // Ppube = ke * P1
+	bn_t ke;
+} SM9_ENC_MASTER_KEY;
+
+typedef struct {
+	ep_t Ppube;
+	ep2_t de;
+} SM9_ENC_KEY;
+
+void sm9_init();
+void sm9_clean();
+
+// sm9 pairing and its update
+void sm9_pairing(fp12_t r, const ep2_t Q, const ep_t P);
+void sm9_pairing_fast(fp12_t r, const ep2_t Q, const ep_t P);
+void sm9_pairing_fastest(fp12_t r, const ep2_t Q, const ep_t P);
+
+// sm9 signature
+int sm9_sign_master_key_extract_key(SM9_SIGN_MASTER_KEY *msk, const char *id, size_t idlen, SM9_SIGN_KEY *key);
+int sm9_sign_init(SM9_SIGN_CTX *ctx);
+int sm9_sign_update(SM9_SIGN_CTX *ctx, const uint8_t *data, size_t datalen);
+int sm9_sign_finish(SM9_SIGN_CTX *ctx, const SM9_SIGN_KEY *key, uint8_t *sig, size_t *siglen);
+int sm9_do_sign(const fp12_t g_in, const SM9_SIGN_KEY *key, const SM3_CTX *sm3_ctx, SM9_SIGNATURE *sig);
+int sm9_verify_init(SM9_SIGN_CTX *ctx);
+int sm9_verify_update(SM9_SIGN_CTX *ctx, const uint8_t *data, size_t datalen);
+int sm9_verify_finish(SM9_SIGN_CTX *ctx, const uint8_t *sig, size_t siglen,	const SM9_SIGN_KEY *mpk, const char *id, size_t idlen);
+void sm9_sign_user_key_init(SM9_SIGN_KEY *key);
+void sm9_sign_user_key_free(SM9_SIGN_KEY *key);
+void sm9_sign_master_key_init(SM9_SIGN_MASTER_KEY *key);
+void sm9_sign_master_key_free(SM9_SIGN_MASTER_KEY *key);
+
+//sm9 crypto
+int sm9_enc_master_key_extract_key(SM9_ENC_MASTER_KEY *msk, const char *id, size_t idlen,SM9_ENC_KEY *key);
+int sm9_kem_encrypt(const SM9_ENC_KEY *mpk, const char *id, size_t idlen,size_t klen, uint8_t *kbuf, ep_t C);
+int sm9_kem_decrypt(const SM9_ENC_KEY *key, const char *id, size_t idlen, const ep_t C,size_t klen, uint8_t *kbuf);
+int sm9_encrypt(const SM9_ENC_KEY *mpk, const char *id, size_t idlen,const uint8_t *in, size_t inlen, uint8_t *out, size_t *outlen);
+int sm9_decrypt(const SM9_ENC_KEY *key, const char *id, size_t idlen,const uint8_t *in, size_t inlen, uint8_t *out, size_t *outlen);
+void enc_master_key_init(SM9_ENC_MASTER_KEY *tem);
+
 
 /*============================================================================*/
 /* Type definitions.                                                          */
