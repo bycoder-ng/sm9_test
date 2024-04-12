@@ -10,7 +10,6 @@
 #include "debug.h"
 #include <pthread.h>
 #include <omp.h>
-#include "sm9.h"
 #include <time.h>
 #include <sys/types.h>
 #include <sys/wait.h>

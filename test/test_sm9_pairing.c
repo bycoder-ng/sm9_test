@@ -1,5 +1,4 @@
 #include "relic.h"
-#include "sm9.h"
 
 // 测试sm9的配对运算是否符合标准输入输出
 void test_sm9_pairing(){
@@ -69,7 +68,6 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // 设置曲线参数
     test_sm9_pairing();
 
     core_clean();

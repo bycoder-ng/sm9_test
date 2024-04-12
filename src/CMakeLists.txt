@@ -45,9 +45,6 @@ file(GLOB PC_SRCS pc/*.c)
 
 set(RELIC_SRCS ${CORE_SRCS})
 
-# 添加sm9.c
-list(APPEND RELIC_SRCS "sm9.c")
-
 # 添加gmssl文件夹下的所有c文件
 file(GLOB TEMP gmssl/*.c)
 list(APPEND RELIC_SRCS ${TEMP})
@@ -134,6 +131,7 @@ if (WITH_CP)
 #        list(APPEND RELIC_SRCS "cp/relic_cp_ecies.c")
         list(APPEND RELIC_SRCS "cp/relic_cp_ecdsa.c")
         list(APPEND RELIC_SRCS "cp/relic_cp_sm2.c")
+        list(APPEND RELIC_SRCS "cp/relic_cp_sm9.c")
         list(APPEND RELIC_SRCS "cp/relic_cp_ecs_sm2.c")
         list(APPEND RELIC_SRCS "cp/relic_cp_paillier_wbsm2_gen.c")
         list(APPEND RELIC_SRCS "cp/relic_cp_paillier_wbsm2_sign.c")

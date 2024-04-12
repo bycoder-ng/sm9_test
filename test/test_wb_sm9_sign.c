@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "sm9.h"
+#include "relic.h"
 #include "gmssl/error.h"
 #include "debug.h"
 #include <malloc.h>
@@ -50,8 +50,8 @@ int test_wb_sm9_sign_and_ver(){
     SM9_SIGN_KEY sign_key;
     SM9_SIGN_MASTER_KEY sign_master;
 
-    sign_user_key_init(&sign_key);
-    sign_master_key_init(&sign_master);
+    sm9_sign_user_key_init(&sign_key);
+    sm9_sign_master_key_init(&sign_master);
 
     SM9_SIGN_CTX ctx;
     //const char *id = "Alice";
@@ -90,14 +90,14 @@ int test_wb_sm9_sign_and_ver(){
     // if (wb_sm9_verify_finish(T3, &ctx, sig, siglen, &sign_key, (char *)id, idlen) != 1) goto err; ++j;
     // format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
 
-    sign_master_key_free(&sign_master);
-    sign_user_key_free(&sign_key);
+    sm9_sign_master_key_free(&sign_master);
+    sm9_sign_user_key_free(&sign_key);
 
     return 1;
     err:
     printf("%s test %d failed\n", __FUNCTION__, j);
-    sign_master_key_free(&sign_master);
-    sign_user_key_free(&sign_key);
+    sm9_sign_master_key_free(&sign_master);
+    sm9_sign_user_key_free(&sign_key);
     error_print();
     return -1;
 }

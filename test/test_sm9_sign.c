@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "sm9.h"
+#include "relic.h"
 #include "gmssl/error.h"
 #include "debug.h"
 #include <malloc.h>
@@ -50,8 +50,8 @@ int test_sm9_sign_and_ver(){
     SM9_SIGN_KEY sign_key;
     SM9_SIGN_MASTER_KEY sign_master;
 
-    sign_user_key_init(&sign_key);
-    sign_master_key_init(&sign_master);
+    sm9_sign_user_key_init(&sign_key);
+    sm9_sign_master_key_init(&sign_master);
 
     SM9_SIGN_CTX ctx;
     //const char *id = "Alice";
@@ -72,14 +72,14 @@ int test_sm9_sign_and_ver(){
     // format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
     // //write_file("output.txt",sig,siglen);
 
-    sign_master_key_free(&sign_master);
-    sign_user_key_free(&sign_key);
+    sm9_sign_master_key_free(&sign_master);
+    sm9_sign_user_key_free(&sign_key);
 
     return 1;
     err:
     printf("%s test %d failed\n", __FUNCTION__, j);
-    sign_master_key_free(&sign_master);
-    sign_user_key_free(&sign_key);
+    sm9_sign_master_key_free(&sign_master);
+    sm9_sign_user_key_free(&sign_key);
     error_print();
     return -1;
 }
@@ -90,8 +90,8 @@ int test_sm9_sign_cmd(uint8_t data[],size_t datalen,char id[],size_t idlen){
     SM9_SIGN_KEY sign_key;
     SM9_SIGN_MASTER_KEY sign_master;
 
-    sign_user_key_init(&sign_key);
-    sign_master_key_init(&sign_master);
+    sm9_sign_user_key_init(&sign_key);
+    sm9_sign_master_key_init(&sign_master);
 
     SM9_SIGN_CTX ctx;
     //const char *id = "Alice";
@@ -104,7 +104,7 @@ int test_sm9_sign_cmd(uint8_t data[],size_t datalen,char id[],size_t idlen){
     bn_read_str(sign_master.ks,ks,strlen(ks),16);
 
     //sm9_bn_t ks = {0x1F2DC5F4,0x348A1D5B,0x340F319F,0x80CE0B66,0x87E02CF4,0x45CB54C5,0x8459D785,0x0130E7};
-    //bn_to_bn(sign_master.ks,ks);
+    //sm9_bn_to_bn(sign_master.ks,ks);
     ep2_mul_gen(sign_master.Ppubs,sign_master.ks);
 
     sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
@@ -119,51 +119,13 @@ int test_sm9_sign_cmd(uint8_t data[],size_t datalen,char id[],size_t idlen){
     format_bytes(stdout, 0, 0, "signature", sig, siglen);
 
     //write_file(outfile,sig,siglen);
-    sign_master_key_free(&sign_master);
-    sign_user_key_free(&sign_key);
+    sm9_sign_master_key_free(&sign_master);
+    sm9_sign_user_key_free(&sign_key);
 
     return 1;
     err:
-    sign_master_key_free(&sign_master);
-    sign_user_key_free(&sign_key);
-    printf("%s test %d failed\n", __FUNCTION__, j);
-    error_print();
-    return -1;
-}
-
-int test_sm9_sign_cmdfile(uint8_t data[],size_t datalen,char id[],size_t idlen,char outfile[]){
-
-    int j = 1;
-    SM9_SIGN_KEY sign_key;
-    SM9_SIGN_MASTER_KEY sign_master;
-    SM9_SIGN_CTX ctx;
-    //const char *id = "Alice";
-    //uint8_t data[] = "Chinese IBS standard"
-    uint8_t sig[104];
-    size_t siglen;
-
-    sign_user_key_init(&sign_key);
-    sign_master_key_init(&sign_master);
-    sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
-    sm9_sign_init(&ctx);
-    sm9_sign_update(&ctx,data, datalen);
-
-    sm9_sign_finish(&ctx, &sign_key, sig, &siglen);
-    format_bytes(stdout, 0, 0, "signature", sig, siglen);
-
-    sm9_verify_init(&ctx);
-    sm9_verify_update(&ctx, data, datalen);
-    if (sm9_verify_finish(&ctx, sig, siglen, &sign_master,(char *)id, idlen) != 1) goto err; ++j;
-    format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
-
-    write_file(outfile,sig,siglen);
-    sign_master_key_free(&sign_master);
-    sign_user_key_free(&sign_key);
-
-    return 1;
-    err:
-    sign_master_key_free(&sign_master);
-    sign_user_key_free(&sign_key);
+    sm9_sign_master_key_free(&sign_master);
+    sm9_sign_user_key_free(&sign_key);
     printf("%s test %d failed\n", __FUNCTION__, j);
     error_print();
     return -1;
