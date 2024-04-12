@@ -2,8 +2,7 @@
 #include "relic.h"
 #include <omp.h>
 
-static int ecs_sm2_gen_test(int thread_num) {
-
+static int bench_ecs_sm2_gen_multithreads(int thread_num) {
     int code = RLC_ERR;
     bn_t ms, d, r, s;
     ec_t Ppub, WA;
@@ -50,9 +49,10 @@ static int ecs_sm2_gen_test(int thread_num) {
     return 0;
 }
 
-static int ecs_sm2_sign_test(int thread_num) {
+static int bench_ecs_sm2_sign_multithreads(int thread_num) {
     int code = RLC_ERR;
-    bn_t d, r[1000], s[1000], e;
+    size_t count = 5000;
+    bn_t d, r[count], s[count], e;
     ec_t q;
     uint8_t m[5] = { 0, 1, 2, 3, 4 }, h[RLC_MD_LEN];
 
@@ -77,7 +77,7 @@ static int ecs_sm2_sign_test(int thread_num) {
 #if 1
     // 多线程测试
     double begin,end;
-    size_t count = 1000;
+    
 
     for (int i = 0; i < count; ++i) {
         bn_new(r[i]);
@@ -101,7 +101,7 @@ static int ecs_sm2_sign_test(int thread_num) {
     ec_free(q);
     return 0;
 }
-static int ecs_sm2_very_test(int thread_num) {
+static int bench_ecs_sm2_very_multithreads(int thread_num) {
 
     int code = RLC_ERR;
     bn_t ms, d, r, s;
@@ -128,7 +128,7 @@ static int ecs_sm2_very_test(int thread_num) {
 #if 1
     // 多线程测试
     double begin,end;
-    size_t count = 10000;
+    size_t count = 1000;
 
     // 签名性能测试
     begin = omp_get_wtime();
@@ -164,23 +164,23 @@ int main() {
         return 1;
     }
 
-    //    ecs_sm2_gen_test(1);
-//    ecs_sm2_gen_test(2);
-//    ecs_sm2_gen_test(4);
-//    ecs_sm2_gen_test(8);
-//    ecs_sm2_gen_test(12);
-//    ecs_sm2_gen_test(16);
-    ecs_sm2_sign_test(4);
-    ecs_sm2_sign_test(2);
-    ecs_sm2_sign_test(4);
-    ecs_sm2_sign_test(8);
-    ecs_sm2_sign_test(12);
-    ecs_sm2_sign_test(16);
-    ecs_sm2_very_test(1);
-    ecs_sm2_very_test(2);
-    ecs_sm2_very_test(4);
-    ecs_sm2_very_test(8);
-    ecs_sm2_very_test(12);
-    ecs_sm2_very_test(16);
+    //    bench_ecs_sm2_gen_multithreads(1);
+//    bench_ecs_sm2_gen_multithreads(2);
+//    bench_ecs_sm2_gen_multithreads(4);
+//    bench_ecs_sm2_gen_multithreads(8);
+//    bench_ecs_sm2_gen_multithreads(12);
+//    bench_ecs_sm2_gen_multithreads(16);
+    bench_ecs_sm2_sign_multithreads(4);
+    bench_ecs_sm2_sign_multithreads(2);
+    bench_ecs_sm2_sign_multithreads(4);
+    bench_ecs_sm2_sign_multithreads(8);
+    bench_ecs_sm2_sign_multithreads(12);
+    bench_ecs_sm2_sign_multithreads(16);
+    bench_ecs_sm2_very_multithreads(1);
+    bench_ecs_sm2_very_multithreads(2);
+    bench_ecs_sm2_very_multithreads(4);
+    bench_ecs_sm2_very_multithreads(8);
+    bench_ecs_sm2_very_multithreads(12);
+    bench_ecs_sm2_very_multithreads(16);
     return 0;
 }
