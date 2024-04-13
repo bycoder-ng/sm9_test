@@ -114,6 +114,62 @@ int cp_ecs_sm2_user_gen(bn_t dA, ec_t WA, bn_t ms) {
     return result;
 }
 
+// PA = WA + [lamb]Ppub
+// 如果 hash == 0, msg = xWA || yWA || HA
+// 如果 hash == 1, msg = hash(xWA || yWA || HA)
+int cp_ecs_sm2_user_gen_pub(ec_t PA, uint8_t *msg, int msg_len, int hash, ec_t WA, ec_t Ppub) {
+    bn_t n;
+    bn_t dA1, w, tA, lamb, tmpx, tmpy;
+    uint8_t h[RLC_MD_LEN];
+    int result = RLC_OK;
+
+    bn_null(n);
+    bn_null(w);
+    bn_null(tA);
+    bn_null(lamb);
+    bn_null(tmpx);
+    bn_null(tmpy);
+
+    RLC_TRY {
+                        bn_new(n);
+                        bn_new(dA1);
+                        bn_new(w);
+                        bn_new(tA);
+                        bn_new(lamb);
+                        bn_new(tmpx);
+                        bn_new(tmpy);
+
+                        ec_curve_get_ord(n);
+
+                        // 计算用户公钥
+                        // 1. 计算 lamb = H256(xWA || yWA || HA)
+                        if (!hash) {
+                                md_map(h, msg, msg_len);
+                                msg = h;
+                                msg_len = RLC_MD_LEN;
+                        }
+                        if (8 * msg_len > bn_bits(n)) {
+                            msg_len = RLC_CEIL(bn_bits(n), 8);
+                            bn_read_bin(lamb, msg, msg_len);
+                            bn_rsh(lamb, lamb, 8 * msg_len - bn_bits(n));
+                        } else {
+                            bn_read_bin(lamb, msg, msg_len);
+                        }
+                        
+                        // 2. 计算 PA = WA + [lamb]Ppub
+                        ec_mul(PA, Ppub, lamb);
+                        ec_add(PA, PA, WA);
+                    }
+    RLC_CATCH_ANY {
+            result = RLC_ERR;
+        }
+        RLC_FINALLY {
+            bn_free(n);
+        }
+    return result;
+}
+
+
 int cp_ecs_sm2_user_check(bn_t dA, ec_t WA, ec_t Ppub) {
     bn_t n;
     bn_t dA1, w, tA, lamb, tmpx, tmpy;
