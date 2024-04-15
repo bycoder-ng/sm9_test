@@ -10,7 +10,7 @@
 // num_run: 运行总次数
 // num_process：进程数
 // run：测试的函数，其中接受参数pid，start，end分别为子进程标识pid，测试范围[start, end)
-static int bench_multiprocesses(int num_run, int num_processes, void (*run)(int, size_t, size_t)){
+static int bench_multiprocesses(char *pre, int num_run, int num_processes, void (*run)(int, size_t, size_t)){
 
     // 计算每个线程需要完成的工作量
     size_t process_do_num = num_run / num_processes + 1;
@@ -49,7 +49,7 @@ static int bench_multiprocesses(int num_run, int num_processes, void (*run)(int,
     }
     gettimeofday(&t1, NULL);
     float total_time = t1.tv_sec - t0.tv_sec + 1E-6 * (t1.tv_usec - t0.tv_usec);
-    printf("%d processes do %d jobs in %.2f seconds, per second do %.2f times\n", num_processes, num_run, total_time, num_run/total_time);
+    printf("%s: %d processes do %d jobs in %.2f seconds, per second do %.2f times\n", pre, num_processes, num_run, total_time, num_run/total_time);
     return 0;
 }
 
