@@ -1260,13 +1260,13 @@ int cp_sm2_sig_with_hash(bn_t r, bn_t s, bn_t e, bn_t d);
 int cp_sm2_ver(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t q);
 
 int cp_ecs_sm2_master_gen(bn_t ms, ec_t Ppub);
-int cp_ecs_sm2_user_gen(bn_t dA, ec_t WA, bn_t ms);
-int cp_ecs_sm2_user_gen_pub(ec_t PA, uint8_t *msg, int msg_len, int hash, ec_t WA, ec_t Ppub);
-int cp_ecs_sm2_user_check(bn_t dA, ec_t WA, ec_t Ppub);
+int cp_ecs_sm2_user_gen(bn_t dA, uint8_t *HA, int HA_len, int hash, ec_t WA, bn_t ms);
+int cp_ecs_sm2_user_gen_pub(ec_t q, uint8_t *HA, int HA_len, int hash, ec_t Ppub, ec_t WA);
+int cp_ecs_sm2_user_check(bn_t dA, uint8_t *HA, int HA_len, int hash, ec_t Ppub, ec_t WA);
 int cp_ecs_sm2_sig(bn_t r, bn_t s, uint8_t *msg, int len, int hash, bn_t d);
 int cp_ecs_sm2_sig_with_hash(bn_t r, bn_t s, bn_t e, bn_t d);
-int cp_ecs_sm2_ver(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t Ppub, ec_t WA);
-
+int cp_ecs_sm2_ver_q(bn_t r, bn_t s, uint8_t *msg, int msg_len, int msg_hash, ec_t q);
+int cp_ecs_sm2_ver(bn_t r, bn_t s, uint8_t *msg, int msg_len, int msg_hash, uint8_t *HA, int HA_len, int HA_hash, ec_t Ppub, ec_t WA);
 /**
  * Reads sign parameters from the file.
  *
