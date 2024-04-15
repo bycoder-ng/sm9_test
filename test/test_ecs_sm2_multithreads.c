@@ -7,6 +7,7 @@ static int bench_ecs_sm2_gen_multithreads(int thread_num) {
     bn_t ms, d, r, s;
     ec_t Ppub, WA;
     uint8_t m[5] = { 0, 1, 2, 3, 4 }, h[RLC_MD_LEN];
+    uint8_t HA[32] = {0x00, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0xa0};
     bn_null(ms);
     bn_null(d);
     bn_null(r);
@@ -33,7 +34,7 @@ static int bench_ecs_sm2_gen_multithreads(int thread_num) {
 
 #pragma omp parallel for num_threads(thread_num)
     for(int i = 0; i < count;i++){
-        cp_ecs_sm2_user_gen(d, WA, ms);
+        cp_ecs_sm2_user_gen(d, HA, 32, 0, WA, ms);
     }
     end = omp_get_wtime();
     printf("gen - %d threads: run %d times, , total time: %f s, per second run %f tims\n", \
@@ -78,7 +79,6 @@ static int bench_ecs_sm2_sign_multithreads(int thread_num) {
     // 多线程测试
     double begin,end;
     
-
     for (int i = 0; i < count; ++i) {
         bn_new(r[i]);
         bn_new(s[i]);
@@ -107,6 +107,7 @@ static int bench_ecs_sm2_very_multithreads(int thread_num) {
     bn_t ms, d, r, s;
     ec_t Ppub, WA;
     uint8_t m[5] = { 0, 1, 2, 3, 4 }, h[RLC_MD_LEN];
+    uint8_t HA[32] = {0x00, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0xa0};
     bn_null(ms);
     bn_null(d);
     bn_null(r);
@@ -123,7 +124,7 @@ static int bench_ecs_sm2_very_multithreads(int thread_num) {
 
     // 生成公私钥
     cp_ecs_sm2_master_gen(ms, Ppub);
-    cp_ecs_sm2_user_gen(d, WA, ms);
+    cp_ecs_sm2_user_gen(d, HA, 32, 0, WA, ms);
     cp_ecs_sm2_sig(r, s, m, sizeof(m), 0, d);
 #if 1
     // 多线程测试
@@ -134,7 +135,7 @@ static int bench_ecs_sm2_very_multithreads(int thread_num) {
     begin = omp_get_wtime();
 #pragma omp parallel for num_threads(thread_num)
     for(int i = 0; i < count;i++){
-        cp_ecs_sm2_ver(r, s, m, sizeof(m), 0, Ppub, WA);
+        cp_ecs_sm2_ver(r, s, m, sizeof(m), 0, HA, 32, 0, Ppub, WA);
     }
     end = omp_get_wtime();
     printf("very - %d threads: run %d times, , total time: %f s, per second run %f tims\n", \
