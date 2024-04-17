@@ -102,7 +102,7 @@ endif(WITH_BN)
 ADD_MODULE(sm9_sign)
 ADD_MODULE(wb_sm9_sign)
 ADD_MODULE(wb_sm9_multiprocesses)
-
+ADD_MODULE(wb_double_sm9_multiprocesses)
 #
 ## add module : test_sm9_encrypt.c
 #ADD_MODULE(sm9_encrypt)

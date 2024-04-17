@@ -2545,8 +2545,181 @@ int sm9_do_sign(const fp12_t g_in, const SM9_SIGN_KEY *key, const SM3_CTX *sm3_c
 
 	return 1;
 }
+// ----------------- wb_double_sm9_sign begin -------------------
+int wb_double_sm9_genT(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t dsA1, ep_t dsA2,  const SM9_SIGN_KEY *key)
+{
+	bn_t r, x;
+	bn_t N, tmp;
+	fp12_t g,w;
+	ep_t SM9_P1;
 
-// ----------------- wb_sm9_sign begin -------------------
+	bn_null(r);
+	bn_new(r);
+	bn_null(x);
+	bn_new(x);
+
+	bn_null(N);
+	bn_new(N);
+	bn_null(tmp);
+	bn_new(tmp);
+
+	fp12_null(g);
+	fp12_new(g);
+
+	ep_null(SM9_P1);
+	ep_new(SM9_P1);
+	
+
+	g1_get_gen(SM9_P1);
+	g1_get_ord(N);
+
+	// A1: g = e(P1, Ppubs)
+	sm9_pairing(g, key->Ppubs, SM9_P1);
+	// ep_print(key->ds);
+
+	for (size_t i = 0; i < 256; i++)
+	{
+		
+		bn_rand_mod(x, N);
+
+		sm9_fp12_pow(T11[i], g, x);
+		sm9_fp12_pow(T12[i], g, x);
+		ep_mul(T2[i], key->ds, x);
+	}
+
+	bn_rand_mod(x, N);
+	ep_mul(dsA2, SM9_P1, x);
+	ep_sub(dsA1, key->ds, dsA2);
+
+	bn_free(r);
+	bn_free(x);
+	bn_free(y);
+	bn_free(N);
+	bn_free(tmp);
+	fp12_free(g);
+	fp12_free(w);
+	ep_free(SM9_P1);
+
+	return 1;
+}
+
+int wb_dobule_sm9_do_sign(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t dsA1, ep_t dsA2, const SM3_CTX *sm3_ctx, const uint8_t *data, const int data_len, SM9_SIGNATURE *sig)
+{
+	uint8_t wbuf[32 * 12];
+	uint8_t rbuf[32], hbuf1[32], hbuf2[32];
+
+	uint8_t fubw[32 * 12];
+	SM3_CTX ctx = *sm3_ctx;
+	SM3_CTX tmp_ctx;
+	uint8_t ct1[4] = {0,0,0,1};
+	uint8_t ct2[4] = {0,0,0,2};
+	uint8_t Ha[64];
+
+	bn_t r;
+	bn_t ord;
+	fp12_t w1, w2;
+	ep_t S0, S1, S2;
+
+	bn_null(r);
+	bn_new(r);
+	bn_null(ord);
+	bn_new(ord);
+
+	fp12_null(w1);
+	fp12_new(w1);
+	fp12_null(w2);
+	fp12_new(w2);
+
+	ep_null(S0);
+	ep_new(S0);
+	ep_null(S1);
+	ep_new(S1);
+	ep_null(S2);
+	ep_new(S2);
+
+	ep_set_infty(S0);
+	// ep_set_infty(S1);
+	// ep_set_infty(S2);
+
+	g1_get_ord(ord);
+
+	char rr[] = "33C8616B06704813203DFD00965022ED15975C662337AED648835DC4B1CBE";
+
+	// 1. 生成256比特的随机r
+	//fp_rand(r);
+	bn_read_str(r, rr, strlen(rr), 16);
+	
+	bn_write_bin(rbuf, 32, r);
+
+	// 2. 计算w和S1
+	for (size_t i = 0; i < 32; i++)
+	{
+		for (size_t j = 0; j < 8; j++)
+		{
+			if((rbuf[i]>>j) & 1){
+				fp12_mul(w1, w1, T11[i*8+j]);
+				fp12_mul(w2, w2, T12[i*8+j]);
+				ep_add(S0, S0, T2[i]);
+			}
+		}
+	}
+	
+	// h1 = H2(M || w1, N)
+	sm3_update(&ctx, data, data_len);  // sm3.update(M)
+	fp12_write_bin(wbuf, 32*12, w1, 0);
+	for(int i = 0;i<384;i++){
+		fubw[(11-i/32)*32+i%32] = wbuf[i];
+	}
+	sm3_update(&ctx, fubw, sizeof(fubw));
+	tmp_ctx = ctx;
+	sm3_update(&ctx, ct1, sizeof(ct1));
+	sm3_finish(&ctx, Ha);          
+	sm3_update(&tmp_ctx, ct2, sizeof(ct2)); 
+	sm3_finish(&tmp_ctx, Ha + 32);
+	sm9_fn_from_hash(sig->h, Ha);
+	ep_mul(S1, dsA1, sig->h);
+
+	// h2 = H2(M||w1, N)
+	sm3_update(&ctx, data, data_len);  // sm3.update(M)
+	fp12_write_bin(wbuf, 32*12, w2, 0);
+	for(int i = 0;i<384;i++){
+		fubw[(11-i/32)*32+i%32] = wbuf[i];
+	}
+	sm3_update(&ctx, fubw, sizeof(fubw));
+	tmp_ctx = ctx;
+	sm3_update(&ctx, ct1, sizeof(ct1));
+	sm3_finish(&ctx, Ha);          
+	sm3_update(&tmp_ctx, ct2, sizeof(ct2)); 
+	sm3_finish(&tmp_ctx, Ha + 32);
+	sm9_fn_from_hash(sig->h, Ha);
+	ep_mul(S2, dsA2, sig->h);
+		
+	// 4: S = S0 + S1 + S2
+	ep_add(sig->S, S0, S1);
+	ep_add(sig->S, sig->S, S2);
+
+	bn_free(r);
+	bn_free(ord);
+	fp12_free(g);
+	fp12_free(w);
+	ep_free(SM9_P1);
+	gmssl_secure_clear(wbuf, sizeof(wbuf));
+	gmssl_secure_clear(rbuf, sizeof(rbuf));
+	gmssl_secure_clear(hbuf1, sizeof(hbuf1));
+	gmssl_secure_clear(hbuf2, sizeof(hbuf2));
+	gmssl_secure_clear(fubw, sizeof(fubw));
+	gmssl_secure_clear(&tmp_ctx, sizeof(tmp_ctx));
+	gmssl_secure_clear(Ha, sizeof(Ha));
+
+	return 1;
+}
+
+// ----------------- wb_double_sm9_end begin -------------------
+
+
+// ----------------- wb_sm9_sign end -------------------
+
+// ----------------- wb_masking_sm9_sign begin -------------------
 // T1: {g^{x1}, ... , g^{x256}}
 // T2: {[x1]dsA, ... , [x256]dsA}
 // T3: {g^{y1}, ... , g^{y256}}
