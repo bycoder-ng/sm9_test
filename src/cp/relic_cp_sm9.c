@@ -3236,31 +3236,31 @@ int sm9_sign_update(SM9_SIGN_CTX *ctx, const uint8_t *data, size_t datalen)
 	return 1;
 }
 
-int sm9_sign_finish(SM9_SIGN_CTX *ctx, const SM9_SIGN_KEY *key, uint8_t *sig, size_t *siglen)
+int sm9_sign_finish(SM9_SIGN_CTX *ctx, const SM9_SIGN_KEY *key, ep_t g, uint8_t *sig, size_t *siglen)
 {
 	SM9_SIGNATURE signature;
 	ep_t SM9_P1;
-	fp12_t g;
+	// fp12_t g;
 
 	bn_null(signature.h);
 	bn_new(signature.h);
 	ep_null(signature.S);
 	ep_new(signature.S);
-	fp12_null(g);
-	fp12_new(g);
+	// fp12_null(g);
+	// fp12_new(g);
 	ep_null(SM9_P1);
 	ep_new(SM9_P1);
 
 	// 预计算 g = e(P1, Ppubs)
-	g1_get_gen(SM9_P1);
-	sm9_pairing(g, key->Ppubs, SM9_P1);
+	// g1_get_gen(SM9_P1);
+	// sm9_pairing(g, key->Ppubs, SM9_P1);
 
-	// 测试sm_do_sign性能
-	PERFORMANCE_TEST_1("sm9_do_sign", sm9_do_sign(NULL, key, &ctx->sm3_ctx, &signature), 1000);
-	PERFORMANCE_TEST_1("sm9_do_sign_with_g", sm9_do_sign(g, key, &ctx->sm3_ctx, &signature), 1000);
+	// // 测试sm_do_sign性能
+	// PERFORMANCE_TEST_1("sm9_do_sign", sm9_do_sign(NULL, key, &ctx->sm3_ctx, &signature), 1000);
+	// PERFORMANCE_TEST_1("sm9_do_sign_with_g", sm9_do_sign(g, key, &ctx->sm3_ctx, &signature), 1000);
 
 	// 签名
-	if (sm9_do_sign(NULL, key, &ctx->sm3_ctx, &signature) != 1) {
+	if (sm9_do_sign(g, key, &ctx->sm3_ctx, &signature) != 1) {
 		error_print();
 		return -1;
 	}

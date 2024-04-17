@@ -20,6 +20,8 @@ endif(WITH_BN)
 ADD_MODULE(paillier_wbsm2)
 ADD_MODULE(sm2)
 ADD_MODULE(ecs_sm2)
+ADD_MODULE(sm9)
+
 #if (WITH_DV)
 #    ADD_MODULE(dv)
 #endif(WITH_DV)

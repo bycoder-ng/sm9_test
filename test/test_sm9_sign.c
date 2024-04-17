@@ -63,7 +63,7 @@ int test_sm9_sign_and_ver(){
     sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
     sm9_sign_init(&ctx);                  // sm3.update(0x02)
     sm9_sign_update(&ctx,data, datalen);  // sm3.update(M)
-    sm9_sign_finish(&ctx, &sign_key, sig, &siglen);
+    sm9_sign_finish(&ctx, &sign_key, NULL, sig, &siglen);
     format_bytes(stdout, 0, 0, "signature", sig, siglen);
 
     // sm9_verify_init(&ctx);
@@ -110,7 +110,7 @@ int test_sm9_sign_cmd(uint8_t data[],size_t datalen,char id[],size_t idlen){
     sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
     sm9_sign_init(&ctx);
     sm9_sign_update(&ctx,data, datalen);
-    sm9_sign_finish(&ctx, &sign_key, sig, &siglen);
+    sm9_sign_finish(&ctx, &sign_key, NULL, sig, &siglen);
     format_bytes(stdout, 0, 0, "signature", sig, siglen);
 
     sm9_verify_init(&ctx);

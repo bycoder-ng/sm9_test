@@ -1,0 +1,102 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include "relic.h"
+#include "gmssl/error.h"
+#include "debug.h"
+#include <malloc.h>
+#include <sys/times.h>
+#include <unistd.h>
+#include <signal.h>
+#include "bench_multiprocess.h"
+
+#define MAX_SIZE 3000
+
+SM9_SIGN_CTX ctx;
+SM9_SIGN_KEY sign_key;
+SM9_SIGNATURE signature[MAX_SIZE];
+uint8_t sig[104];
+size_t siglen;
+ep_t g;
+
+int init_sign_vars(){    
+    ep_null(g);
+    ep_new(g);
+    for (size_t i = 0; i < MAX_SIZE; i++)
+    {
+        bn_null(signature[i].h);
+        bn_new(signature[i].h);
+        ep_null(signature[i].S);
+        ep_new(signature[i].S);
+    }
+
+    // SM9_SIGN_KEY sign_key;
+    SM9_SIGN_MASTER_KEY sign_master;
+
+    sm9_sign_user_key_init(&sign_key);
+    sm9_sign_master_key_init(&sign_master);
+
+    // 根据ks生成用户的签名密钥
+    const char *id = "Alice";
+    int idlen = 5;
+    sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
+
+    // 初始化P1
+    ep_t SM9_P1;
+    ep_null(SM9_P1);
+    ep_new(SM9_P1);
+    g1_get_gen(SM9_P1);
+
+    // 预计算 g
+    sm9_pairing(g, sign_key.Ppubs, SM9_P1);
+
+}
+
+void run_sign(int pid, size_t start, size_t end)
+{
+    uint8_t data[20] = {0x43, 0x68, 0x69, 0x6E, 0x65, 0x73, 0x65, 0x20, 0x49, 0x42, 0x53, 0x20, 0x73, 0x74, 0x61, 0x6E, 0x64, 0x61, 0x72, 0x64};
+    int datalen = 20;
+
+    // printf("pid %d run [%d, %d]\n", pid, start, end);
+    for (size_t i = start; i < end; i++)
+    {
+        sm9_sign_init(&ctx);                  // sm3.update(0x02)
+        sm9_sign_update(&ctx, data, datalen);  // sm3.update(M)
+        sm9_do_sign(g, &sign_key, &ctx.sm3_ctx, &signature[i]);
+    }
+    // 打印调试信息
+    // printf("process-%d do %d jobs\n", pid, end-start);
+    exit(100+pid);
+}
+
+int main(int argc, char *argv[]) {
+
+    if (core_init() != RLC_OK) {
+        core_clean();
+        return 1;
+    }
+
+    if (pc_param_set_any() != RLC_OK) {
+        RLC_THROW(ERR_NO_CURVE);
+        core_clean();
+        return 0;
+    }
+
+#if 1
+    init_sign_vars();
+    bench_multiprocesses("SM9_sign", MAX_SIZE, 1, run_sign);
+    bench_multiprocesses("SM9_sign", MAX_SIZE, 2, run_sign);
+    bench_multiprocesses("SM9_sign", MAX_SIZE, 4, run_sign);
+    bench_multiprocesses("SM9_sign", MAX_SIZE, 8, run_sign);
+    // bench_multiprocesses(MAX_SIZE, 12, run_sign);
+    // bench_multiprocesses(MAX_SIZE, 16, run_sign);
+#endif
+
+    core_clean();
+
+    //free(data);
+    //free(id);
+
+    return 0;
+}
+
