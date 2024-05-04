@@ -14,6 +14,8 @@ endmacro(ADD_MODULE)
 
 ADD_MODULE(ecdsa)
 ADD_MODULE(sm3)
+ADD_MODULE(sm2)
+
 
 # ADD_MODULE(ecs_sm2)
 # ADD_MODULE(ecs_sm2_multithreads)

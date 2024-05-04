@@ -39,7 +39,7 @@ int main(void) {
     // 性能测试
     util_banner("sm2 sig performance test:", 1);
     bn_rand(e, RLC_POS, 256);
-    BENCH_ONE("cp_sm2_sig_with_hash", cp_sm2_sig_with_hash(r, s, e, e), 1);
+    BENCH_ONE("cp_sm2_sig_with_hash", cp_sm2_sig(r, s, m, sizeof(m), 1, d), 1);
     BENCH_ONE("cp_sm2_sig", cp_sm2_sig(r, s, m, sizeof(m), 0, d), 1);
 
     end:

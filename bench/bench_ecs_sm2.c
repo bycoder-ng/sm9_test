@@ -172,7 +172,7 @@ static int bench_ecs_sm2_sign_multithreads(int thread_num) {
     begin = omp_get_wtime();
 #pragma omp parallel for num_threads(thread_num)
     for(int i = 0; i < count;i++){
-        cp_sm2_sig_with_hash(r[i], s[i], e, d);
+        cp_sm2_sig(r[i], s[i], m, sizeof(m), 1, d);
     }
     end = omp_get_wtime();
     printf("sign - %d threads: run %d times, , total time: %f s, per second run %f tims\n", \
