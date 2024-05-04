@@ -368,5 +368,5 @@ if(BENCH GREATER 0)
     add_subdirectory(bench)
 endif(BENCH GREATER 0)
 
-#add_subdirectory(sample)
+add_subdirectory(demo)
 # set (CMAKE_C_FLAGS " -O3 ${CMAKE_C_FLAGS}")

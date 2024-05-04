@@ -1,18 +1,8 @@
 #include <stdio.h>
 #include "relic.h"
-#include "debug.h"
-static int ecdsa(void) {
-    // 为参数分配空间
-    if (core_init() != RLC_OK) {
-        printf("参数init失败！\n");
-        core_clean();
-        return 1;
-    }
 
-    // 为参数设置具体的值
-    ep_param_set(NIST_P256);
+static int ecdsa_sign(void) {
 
-    ep_param_print();
 
     int code = RLC_ERR;
     bn_t d, r, s;
@@ -35,9 +25,7 @@ static int ecdsa(void) {
     // 生成公私钥
     cp_ecdsa_gen(d, q);
 
-    PERFORMANCE_TEST_1("cp_ecdsa_sig", cp_ecdsa_sig(r, s, hash, sizeof(hash), 1, d), 3000);
-
-    // 签名
+    // hash==1：将哈希值作为输入
     if(cp_ecdsa_sig(r, s, hash, sizeof(hash), 1, d) != RLC_OK){
         printf("签名过程出错！\n");
         core_clean();
@@ -49,6 +37,17 @@ static int ecdsa(void) {
         printf("verify failed！\n");
     }
 
+    // hash==0：将消息作为输入
+    if(cp_ecdsa_sig(r, s, m, sizeof(m), 0, d) != RLC_OK){
+        printf("签名过程出错！\n");
+        core_clean();
+        return 1;
+    }
+    if(cp_ecdsa_ver(r, s, m, sizeof(m), 0, q) == 1){
+        printf("verify success!\n");
+    }else{
+        printf("verify failed！\n");
+    }
     end:
     bn_free(d);
     bn_free(r);
@@ -58,7 +57,22 @@ static int ecdsa(void) {
 }
 
 int main() {
-    ecdsa();
-    // hello();
+    // 为参数分配空间
+    if (core_init() != RLC_OK) {
+        printf("参数init失败！\n");
+        core_clean();
+        return 1;
+    }
+
+    // 为参数设置具体的值
+    ep_param_set(NIST_P256);
+
+    // 打印设置的曲线
+    ep_param_print();
+
+    // 
+    ecdsa_sign();
+    
+    core_clean();
     return 0;
 }
