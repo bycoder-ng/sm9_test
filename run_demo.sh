@@ -2,4 +2,4 @@ rm -rf build && mkdir build && cd build && cmake .. && make -j12 &&
 # cd build && cmake .. && make -j12 &&
 
 ./bin/demo_ecdsa
-# ./bin/demo_sm3
+./bin/demo_sm3
