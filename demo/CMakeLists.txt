@@ -12,11 +12,14 @@ macro(ADD_MODULE MODULE)
     add_test(demo_${MODULE} ${SIMUL} ${SIMAR} ${EXECUTABLE_OUTPUT_PATH}/demo_${MODULE})
 endmacro(ADD_MODULE)
 
+ADD_MODULE(error)
 ADD_MODULE(ecdsa)
 ADD_MODULE(sm3)
 ADD_MODULE(sm2)
-ADD_MODULE(error)
 ADD_MODULE(ecs_sm2)
+ADD_MODULE(paillier_sm2)
+ADD_MODULE(sm9)
+ADD_MODULE(masking_sm9)
 
 
 # ADD_MODULE(ecs_sm2)

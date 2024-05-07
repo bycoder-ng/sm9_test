@@ -150,7 +150,6 @@ static int bench_ecs_sm2_very_multithreads(int thread_num) {
     return 0;
 }
 
-
 int main() {
     // 为参数分配空间
     if (core_init() != RLC_OK) {
