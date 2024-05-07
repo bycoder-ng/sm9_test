@@ -44,7 +44,7 @@ int main(void) {
     // 生成签名和验签参数
     cp_paillier_wbsm2_gen("wbsm2_sig_params", q);
 
-    // 从文件中读取签名
+    // 从文件中读取签名参数
     cp_paillier_wbsm2_read("wbsm2_sig_params");
 
     util_banner("cp_paillier_sm2_sig:", 1);
