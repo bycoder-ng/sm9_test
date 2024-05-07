@@ -2434,9 +2434,6 @@ int sm9_do_sign(const fp12_t g_in, const SM9_SIGN_KEY *key, const SM3_CTX *sm3_c
 	g1_get_ord(ord);
 
 	char rr[] = "33C8616B06704813203DFD00965022ED15975C662337AED648835DC4B1CBE";
-	// 测试pairing性能
-	// PERFORMANCE_TEST_NEW("pairing", sm9_pairing_fast(g, key->Ppubs, SM9_P1));
-
 	// A1: g = e(P1, Ppubs)
 	if (!g_in)
 	{
@@ -2451,15 +2448,14 @@ int sm9_do_sign(const fp12_t g_in, const SM9_SIGN_KEY *key, const SM3_CTX *sm3_c
 		// 	error_print();
 		// 	return -1;
 		// }
-		//fp_rand(r);
+		// fixed for debug
 		bn_read_str(r, rr, strlen(rr), 16);
 
 		// A3: w = g^r
 		sm9_fp12_pow(w, g, r);
 		fp12_write_bin(wbuf, 32*12, w, 0);  // pack表示是否压缩
 		// A4: h = H2(M || w, N)
-		// hlen = 8*(5*bitlen(N)/32) = 8*40，8*40表示的是比特长度，也就是40字节
-		
+		// hlen = 8*(5*bitlen(N)/32) = 8*40，8*40表示的是比特长度，也就是40字节		
 		for(int i = 0;i<384;i++){
 			fubw[(11-i/32)*32+i%32] = wbuf[i];
 		}
@@ -2474,9 +2470,11 @@ int sm9_do_sign(const fp12_t g_in, const SM9_SIGN_KEY *key, const SM3_CTX *sm3_c
 		sm3_finish(&tmp_ctx, Ha + 32);           // Ha2
 
         // 取Ha的前40字节来计算
-		sm9_fn_from_hash(sig->h, Ha);  // 这里的参数Ha是大小为40的uint8_t数组, sig->h = (Ha mod (n-1)) + 1;																											
+		sm9_fn_from_hash(sig->h, Ha);  // 这里的参数Ha是大小为40的uint8_t数组, sig->h = (Ha mod (n-1)) + 1;
+																													
 		// A5: l = (r - h) mod N, if l = 0, goto A2
 		bn_sub(r, r, sig->h);
+		
 		if(r->sign == RLC_NEG){
 			bn_add(r,r,ord);
 		}
@@ -2679,8 +2677,8 @@ int wb_dobule_sm9_do_sign(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t d
 int wb_sm9_genT(fp12_t T1[256], ep_t T2[256], fp12_t T3[256], ep_t T4[256],  const SM9_SIGN_KEY *key)
 {
 	bn_t r, x, y;
-	bn_t N, tmp;
-	fp12_t g,w;
+	bn_t N, two_power, tmp;
+	fp12_t g;
 	ep_t SM9_P1;
 
 	bn_null(r);
@@ -2691,9 +2689,10 @@ int wb_sm9_genT(fp12_t T1[256], ep_t T2[256], fp12_t T3[256], ep_t T4[256],  con
 	bn_new(y);
 	bn_null(N);
 	bn_new(N);
+	bn_null(two_power);
+	bn_new(two_power);
 	bn_null(tmp);
 	bn_new(tmp);
-
 	fp12_null(g);
 	fp12_new(g);
 
@@ -2710,24 +2709,20 @@ int wb_sm9_genT(fp12_t T1[256], ep_t T2[256], fp12_t T3[256], ep_t T4[256],  con
 	bn_set_dig(tmp, 1);
 	for (size_t i = 0; i < 256; i++)
 	{
-		
 		bn_rand_mod(x, N);
 		bn_rand_mod(y, N);
 
 		sm9_fp12_pow(T1[i], g, x);
+
 		ep_mul(T2[i], key->ds, x);
+
 		sm9_fp12_pow(T3[i], g, y);
 		
 		// yi = yi - 2^{i}
 		bn_sub(y, y, tmp);
 		ep_mul(T4[i], key->ds, y);
-
 		// tmp = 2^i
-		// printf("before %d: ", i);
-		// bn_print(tmp);
 		bn_mul_dig(tmp, tmp, 2);
-		// printf("after %d: ", i);
-		// bn_print(tmp);
 	}
 
 	bn_free(r);
@@ -2735,6 +2730,7 @@ int wb_sm9_genT(fp12_t T1[256], ep_t T2[256], fp12_t T3[256], ep_t T4[256],  con
 	bn_free(y);
 	bn_free(N);
 	bn_free(tmp);
+	bn_free(two_power);
 	fp12_free(g);
 	fp12_free(w);
 	ep_free(SM9_P1);
@@ -2758,6 +2754,7 @@ int wb_sm9_do_sign(fp12_t T1[256], ep_t T2[256], ep_t T4[256], const SM3_CTX *sm
 	bn_t ord;
 	fp12_t w;
 	ep_t S1, S2;
+	
 	bn_null(r);
 	bn_new(r);
 	bn_null(ord);
@@ -2765,7 +2762,8 @@ int wb_sm9_do_sign(fp12_t T1[256], ep_t T2[256], ep_t T4[256], const SM3_CTX *sm
 
 	fp12_null(w);
 	fp12_new(w);
-
+	fp12_set_dig(w, 1);
+	
 	ep_set_infty(S1);
 	ep_set_infty(S2);
 	g1_get_ord(ord);
@@ -2784,8 +2782,10 @@ int wb_sm9_do_sign(fp12_t T1[256], ep_t T2[256], ep_t T4[256], const SM3_CTX *sm
 		for (size_t j = 0; j < 8; j++)
 		{
 			if((rbuf[i]>>j) & 1){
+
 				sm9_fp12_mul_t(w, w, T1[i*8+j]);
-				ep_add(S1, S1, T2[i]);
+
+				ep_add(S1, S1, T2[i*8+j]);
 			}
 		}
 	}
@@ -2802,19 +2802,22 @@ int wb_sm9_do_sign(fp12_t T1[256], ep_t T2[256], ep_t T4[256], const SM3_CTX *sm
 	sm3_update(&tmp_ctx, ct2, sizeof(ct2)); 
 	sm3_finish(&tmp_ctx, Ha + 32);
 	sm9_fn_from_hash(sig->h, Ha);
-	bn_write_bin(hbuf, 32, sig->h);		
+	
+	bn_write_bin(hbuf, 32, sig->h);
+	// bn_print(sig->h);
+	// format_bytes(stdout, 0, 0, "hbuf", hbuf, 32);
 
 	// 2. 计算S2
 	for (size_t i = 0; i < 32; i++)
 	{
 		for (size_t j = 0; j < 8; j++)
 		{
-			if((hbuf[i]>>j) & 1){
+			if((hbuf[31-i]>>j) & 1){
 				ep_add(S2, S2, T4[i*8+j]);
 			}
 		}
 	}
-		
+	
 	// A6: S = l * dsA
 	ep_add(sig->S, S1, S2);
 	ep_norm(sig->S, sig->S);
@@ -2920,7 +2923,7 @@ int wb_sm9_do_verify(fp12_t T3[256], const SM9_SIGN_KEY *mpk, const char *id, si
 	{
 		for (size_t j = 0; j < 8; j++)
 		{
-			if((hbuf[i]>>j) & 1){
+			if((hbuf[31-i]>>j) & 1){
 				sm9_fp12_mul_t(u1, u1, T3[i*8+j]);
 			}
 		}

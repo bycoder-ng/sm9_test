@@ -81,28 +81,20 @@ int demo_masking_sm9_sign_and_ver(){
     sm9_sign_init(&ctx);                  // sm3.update(0x02)
     sm9_sign_update(&ctx, data, datalen);  // sm3.update(M)
     wb_sm9_sign_finish(&ctx, T1, T2, T4, sig, &siglen);
-    
     format_bytes(stdout, 0, 0, "signature", sig, siglen);
 
     sm9_verify_init(&ctx);
     sm9_verify_update(&ctx, data, datalen);
     if (wb_sm9_verify_finish(T3, &ctx, sig, siglen, &sign_key, (char *)id, idlen) != 1) goto err; ++j;
     format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
-    printf("111\n");
+
     sm9_sign_master_key_free(&sign_master);
     sm9_sign_user_key_free(&sign_key);
 
     return 1;
 
 err:
-    printf("222\n");
-
-    printf("%s test %d failed\n", __FUNCTION__, j);
-    printf("333\n");
-
     sm9_sign_master_key_free(&sign_master);
-    printf("444\n");
-
     sm9_sign_user_key_free(&sign_key);
     error_print();
     return -1;
@@ -120,13 +112,6 @@ int main(int argc, char *argv[]) {
     // 参数设置
     ep_param_set(SM9_P256);
     ep2_curve_set_twist(RLC_EP_MTYPE);
-
-    bn_t t;
-    bn_null(t);
-    bn_new(t);
-    bn_set_dig(t, 12);
-    bn_mul_dig(t, t, 2);
-    bn_print(t);
 
     demo_masking_sm9_sign_and_ver();
 
