@@ -1,7 +1,7 @@
 #include "relic.h"
 
 // 测试sm9的配对运算是否符合标准输入输出
-void test_sm9_pairing(){
+void demo_sm9_pairing(){
     ep_t g1;
     ep2_t Ppub;
     fp12_t r;
@@ -18,7 +18,6 @@ void test_sm9_pairing(){
     fp_read_str(g1->x, g1x, strlen(g1x), 16);
     fp_read_str(g1->y, g1y, strlen(g1y), 16);
     fp_read_str(g1->z, g1z, strlen(g1z), 16);
-
 
     char x0[] = "29DBA116152D1F786CE843ED24A3B573414D2177386A92DD8F14D65696EA5E32";
     char x1[] = "9F64080B3084F733E48AFF4B41B565011CE0711C5E392CFB0AB1B6791B94C408";
@@ -39,8 +38,6 @@ void test_sm9_pairing(){
 
     sm9_init();
 
-#if 1
-    // 测试正确性
     sm9_pairing(r, Ppub, g1);
     printf("in: Ppub\n");
     ep2_print(Ppub);
@@ -48,7 +45,6 @@ void test_sm9_pairing(){
     ep_print(g1);
     printf("out: r\n");
     fp12_print(r);
-#endif
 
     sm9_clean();
     g1_free(g1);
@@ -56,19 +52,64 @@ void test_sm9_pairing(){
     fp12_free(r);
 }
 
+int demo_sm9_sign_and_ver(){
+    const char *id = "Alice";
+    // data = "Chinese IBS standard"
+    uint8_t data[20] = {0x43, 0x68, 0x69, 0x6E, 0x65, 0x73, 0x65, 0x20, 0x49, 0x42, 0x53, 0x20, 0x73, 0x74, 0x61, 0x6E, 0x64, 0x61, 0x72, 0x64};
+    int idlen = 5;
+    int datalen = 20;
+    int j = 1;
+
+    SM9_SIGN_KEY sign_key;
+    SM9_SIGN_MASTER_KEY sign_master;
+
+    sm9_sign_user_key_init(&sign_key);
+    sm9_sign_master_key_init(&sign_master);
+
+    SM9_SIGN_CTX ctx;
+    uint8_t sig[104];
+    size_t siglen;
+
+    // 根据ks生成用户的签名密钥
+    sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
+    sm9_sign_init(&ctx);                  // sm3.update(0x02)
+    sm9_sign_update(&ctx,data, datalen);  // sm3.update(M)
+    sm9_sign_finish(&ctx, &sign_key, NULL, sig, &siglen);
+    format_bytes(stdout, 0, 0, "signature", sig, siglen);
+
+    sm9_verify_init(&ctx);
+    sm9_verify_update(&ctx, data, datalen);
+    if (sm9_verify_finish(&ctx, sig, siglen, &sign_key,(char *)id, idlen) != 1){
+        goto err;
+        ++j;
+    }else{
+        printf("verification successful!\n");
+    }
+
+    sm9_sign_master_key_free(&sign_master);
+    sm9_sign_user_key_free(&sign_key);
+
+    return 1;
+err:
+    printf("%s test %d failed\n", __FUNCTION__, j);
+    sm9_sign_master_key_free(&sign_master);
+    sm9_sign_user_key_free(&sign_key);
+    error_print();
+    return -1;
+}
+
 int main(int argc, char *argv[]) {
-    //
     if (core_init() != RLC_OK) {
         core_clean();
         return 1;
     }
 
-    if (pc_param_set_any() != RLC_OK) {
-        core_clean();
-        return 1;
-    }
+    // 参数设置
+    ep_param_set(SM9_P256);
+    ep2_curve_set_twist(RLC_EP_MTYPE);
 
-    test_sm9_pairing();
+    demo_sm9_pairing();
+    demo_sm9_sign_and_ver();
 
     core_clean();
 
