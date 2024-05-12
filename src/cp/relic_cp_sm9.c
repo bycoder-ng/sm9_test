@@ -2464,14 +2464,12 @@ int sm9_do_sign(const fp12_t g_in, const SM9_SIGN_KEY *key, const SM3_CTX *sm3_c
 
 		sm3_update(&ctx, ct1, sizeof(ct1));  // 02||w||1
 		sm3_finish(&ctx, Ha);                // Ha1
-
-        // 存疑
 		sm3_update(&tmp_ctx, ct2, sizeof(ct2));  // 02||w||2
 		sm3_finish(&tmp_ctx, Ha + 32);           // Ha2
 
         // 取Ha的前40字节来计算
 		sm9_fn_from_hash(sig->h, Ha);  // 这里的参数Ha是大小为40的uint8_t数组, sig->h = (Ha mod (n-1)) + 1;
-																													
+
 		// A5: l = (r - h) mod N, if l = 0, goto A2
 		bn_sub(r, r, sig->h);
 		
@@ -2496,15 +2494,14 @@ int sm9_do_sign(const fp12_t g_in, const SM9_SIGN_KEY *key, const SM3_CTX *sm3_c
 }
 
 // ----------------- wb_double_sm9_sign begin -------------------
-int wb_double_sm9_genT(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t dsA1, ep_t dsA2,  const SM9_SIGN_KEY *key)
+int wb_double_sm9_genT(fp12_t T11[256], fp12_t T12[256], ep_t T2[256], ep_t dsA1, ep_t dsA2,  const SM9_SIGN_KEY *key)
 {
-	bn_t r, x;
+	bn_t x;
 	bn_t N, tmp;
 	fp12_t g,w;
 	ep_t SM9_P1;
 
-	bn_null(r);
-	bn_new(r);
+
 	bn_null(x);
 	bn_new(x);
 
@@ -2525,22 +2522,20 @@ int wb_double_sm9_genT(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t dsA1
 
 	// A1: g = e(P1, Ppubs)
 	sm9_pairing(g, key->Ppubs, SM9_P1);
-	// ep_print(key->ds);
 
 	for (size_t i = 0; i < 256; i++)
 	{
-		
 		bn_rand_mod(x, N);
-
 		sm9_fp12_pow(T11[i], g, x);
 		sm9_fp12_pow(T12[i], g, x);
 		ep_mul(T2[i], key->ds, x);
 	}
 
 	bn_rand_mod(x, N);
-	ep_mul(dsA2, SM9_P1, x);
+	ep_mul_gen(dsA2, x);
 	ep_sub(dsA1, key->ds, dsA2);
-
+	ep_norm(dsA1, dsA1);
+	
 	bn_free(r);
 	bn_free(x);
 	bn_free(y);
@@ -2553,14 +2548,14 @@ int wb_double_sm9_genT(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t dsA1
 	return 1;
 }
 
-int wb_dobule_sm9_do_sign(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t dsA1, ep_t dsA2, const SM3_CTX *sm3_ctx, const uint8_t *data, const int data_len, SM9_SIGNATURE *sig)
+int wb_double_sm9_do_sign(fp12_t T11[256], fp12_t T12[256], ep_t T2[256], ep_t dsA1, ep_t dsA2, const SM3_CTX *sm3_ctx, SM9_SIGNATURE *sig)
 {
 	uint8_t wbuf[32 * 12];
 	uint8_t rbuf[32], hbuf1[32], hbuf2[32];
 
 	uint8_t fubw[32 * 12];
 	SM3_CTX ctx = *sm3_ctx;
-	SM3_CTX tmp_ctx;
+	SM3_CTX tmp_ctx, tmp_ctx1, tmp_ctx2;
 	uint8_t ct1[4] = {0,0,0,1};
 	uint8_t ct2[4] = {0,0,0,2};
 	uint8_t Ha[64];
@@ -2588,6 +2583,9 @@ int wb_dobule_sm9_do_sign(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t d
 	ep_new(S2);
 
 	ep_set_infty(S0);
+	fp12_set_dig(w1, 1);
+	fp12_set_dig(w2, 1);
+
 	// ep_set_infty(S1);
 	// ep_set_infty(S2);
 
@@ -2598,61 +2596,70 @@ int wb_dobule_sm9_do_sign(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t d
 	// 1. 生成256比特的随机r
 	//fp_rand(r);
 	bn_read_str(r, rr, strlen(rr), 16);
-	
 	bn_write_bin(rbuf, 32, r);
-
+	
+	int count=0;
 	// 2. 计算w和S1
 	for (size_t i = 0; i < 32; i++)
 	{
 		for (size_t j = 0; j < 8; j++)
 		{
 			if((rbuf[i]>>j) & 1){
-				fp12_mul(w1, w1, T11[i*8+j]);
-				fp12_mul(w2, w2, T12[i*8+j]);
-				ep_add(S0, S0, T2[i]);
+				count += 1;
+				sm9_fp12_mul_t(w1, w1, T11[i*8+j]);
+				sm9_fp12_mul_t(w2, w2, T12[i*8+j]);
+				ep_add(S0, S0, T2[i*8+j]);
 			}
 		}
 	}
-	
+
 	// h1 = H2(M || w1, N)
-	sm3_update(&ctx, data, data_len);  // sm3.update(M)
+	tmp_ctx1 = ctx;
+	tmp_ctx2 = ctx;
 	fp12_write_bin(wbuf, 32*12, w1, 0);
 	for(int i = 0;i<384;i++){
 		fubw[(11-i/32)*32+i%32] = wbuf[i];
 	}
-	sm3_update(&ctx, fubw, sizeof(fubw));
-	tmp_ctx = ctx;
-	sm3_update(&ctx, ct1, sizeof(ct1));
-	sm3_finish(&ctx, Ha);          
+	sm3_update(&tmp_ctx1, fubw, sizeof(fubw));
+	tmp_ctx = tmp_ctx1;
+	sm3_update(&tmp_ctx1, ct1, sizeof(ct1));
+	sm3_finish(&tmp_ctx1, Ha);          
 	sm3_update(&tmp_ctx, ct2, sizeof(ct2)); 
 	sm3_finish(&tmp_ctx, Ha + 32);
 	sm9_fn_from_hash(sig->h, Ha);
+
 	ep_mul(S1, dsA1, sig->h);
 
 	// h2 = H2(M||w1, N)
-	sm3_update(&ctx, data, data_len);  // sm3.update(M)
+	// sm3_update(&ctx, data, data_len);  // sm3.update(M)
 	fp12_write_bin(wbuf, 32*12, w2, 0);
 	for(int i = 0;i<384;i++){
 		fubw[(11-i/32)*32+i%32] = wbuf[i];
 	}
-	sm3_update(&ctx, fubw, sizeof(fubw));
-	tmp_ctx = ctx;
-	sm3_update(&ctx, ct1, sizeof(ct1));
-	sm3_finish(&ctx, Ha);          
+	sm3_update(&tmp_ctx2, fubw, sizeof(fubw));
+	tmp_ctx = tmp_ctx2;
+	sm3_update(&tmp_ctx2, ct1, sizeof(ct1));
+	sm3_finish(&tmp_ctx2, Ha);          
 	sm3_update(&tmp_ctx, ct2, sizeof(ct2)); 
 	sm3_finish(&tmp_ctx, Ha + 32);
 	sm9_fn_from_hash(sig->h, Ha);
+
 	ep_mul(S2, dsA2, sig->h);
-		
+	
 	// 4: S = S0 + S1 + S2
-	ep_add(sig->S, S0, S1);
-	ep_add(sig->S, sig->S, S2);
+	// S1+S2 = [h]dsA
+	ep_add(sig->S, S1, S2);
+	ep_norm(sig->S, sig->S);
+
+	ep_sub(sig->S, S0, sig->S);
+	ep_norm(sig->S, sig->S);
 
 	bn_free(r);
 	bn_free(ord);
 	fp12_free(g);
 	fp12_free(w);
 	ep_free(SM9_P1);
+
 	gmssl_secure_clear(wbuf, sizeof(wbuf));
 	gmssl_secure_clear(rbuf, sizeof(rbuf));
 	gmssl_secure_clear(hbuf1, sizeof(hbuf1));
@@ -2664,6 +2671,35 @@ int wb_dobule_sm9_do_sign(fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t d
 	return 1;
 }
 
+
+// fp12_t T11[256], ep_t T12[256], fp12_t T2[256], ep_t dsA1, ep_t dsA2, const SM3_CTX *sm3_ctx, SM9_SIGNATURE *sig
+int wb_double_sm9_sign_finish(SM9_SIGN_CTX *ctx, fp12_t T11[256], fp12_t T12[256], ep_t T2[256], ep_t dsA1, ep_t dsA2, uint8_t *sig, size_t *siglen)
+{
+	SM9_SIGNATURE signature;
+	
+	bn_null(signature.h);
+	bn_new(signature.h);
+	ep_null(signature.S);
+	ep_new(signature.S);
+
+	// 签名
+	if (wb_double_sm9_do_sign(T11, T12, T2, dsA1, dsA2, &ctx->sm3_ctx, &signature) != 1) {
+		error_print();
+		return -1;
+	}
+	// bn_print(signature.h);
+	// ep_print(signature.S);
+	*siglen = 0;
+
+	// SM9_SIGNATURE 转成 字节数组
+	if (sm9_signature_to_der(&signature, &sig, siglen) != 1) {
+		error_print();
+		return -1;
+	}
+	bn_free(signature.h);
+	ep_free(signature.S);
+	return 1;
+}
 // ----------------- wb_double_sm9_end begin -------------------
 
 
@@ -2775,7 +2811,7 @@ int wb_sm9_do_sign(fp12_t T1[256], ep_t T2[256], ep_t T4[256], const SM3_CTX *sm
 	bn_read_str(r, rr, strlen(rr), 16);
 	
 	bn_write_bin(rbuf, 32, r);
-
+	
 	// 2. 计算w和S1
 	for (size_t i = 0; i < 32; i++)
 	{
@@ -3177,6 +3213,7 @@ int sm9_cosign_A2(SM9_COSIGN_KEYA *keya, bn_t r1, bn_t s_t, bn_t h, ep_t S)
 	return 1;
 }
 // ----------------- sm9_cosign end -------------------
+
 // sm9 签名
 int sm9_sign_init(SM9_SIGN_CTX *ctx)
 {
@@ -3328,6 +3365,9 @@ int sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 	sm9_fn_from_hash(h2, Ha);
 
 	if (bn_cmp(h2, sig->h) != 0) {
+		printf("error:\n");
+		bn_print(h2);
+		bn_print(sig->h);
 		return 0;
 	}
 

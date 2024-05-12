@@ -38,8 +38,12 @@
 #include <sys/times.h>
 #include <unistd.h>
 #include <signal.h>
+#include <time.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 
-int test_wb_sm9_sign_and_ver(){
+
+int demo_double_masking_sm9_sign_and_ver(){
     const char *id = "Alice";
     // data = "Chinese IBS standard"
     uint8_t data[20] = {0x43, 0x68, 0x69, 0x6E, 0x65, 0x73, 0x65, 0x20, 0x49, 0x42, 0x53, 0x20, 0x73, 0x74, 0x61, 0x6E, 0x64, 0x61, 0x72, 0x64};
@@ -63,12 +67,14 @@ int test_wb_sm9_sign_and_ver(){
     sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
     
     // 生成查找表
-    fp12_t T1[256], T3[256];
-    ep_t T2[256], T4[256];
+    fp12_t T11[256], T12[256], T3[256];
+    ep_t T2[256], T4[256], dsA1, dsA2;
     for (size_t i = 0; i < 256; i++)
     {
-        fp12_null(T1[i])
-        fp12_new(T1[i]);
+        fp12_null(T11[i])
+        fp12_new(T11[i]);
+        fp12_null(T12[i])
+        fp12_new(T12[i]);
         fp12_null(T3[i])
         fp12_new(T3[i]);
         ep_null(T2[i]);
@@ -76,26 +82,43 @@ int test_wb_sm9_sign_and_ver(){
         ep_null(T4[i]);
         ep_new(T4[i]);
     }
-    PERFORMANCE_TEST_2("wb_sm9_genT", wb_sm9_genT(T1,T2,T3,T4,&sign_key));
-    wb_sm9_genT(T1,T2,T3,T4,&sign_key);
+
+    ep_null(dsA1);
+    ep_new(dsA1);
+    ep_null(dsA2);
+    ep_new(dsA2);
+    
+    wb_double_sm9_genT(T11, T12, T2, dsA1, dsA2, &sign_key);
+
+#if 1
+    SM9_SIGN_CTX ctx2;
+    sm9_sign_init(&ctx2);                  // sm3.update(0x02)
+    sm9_sign_update(&ctx2,data, datalen);  // sm3.update(M)
+    sm9_sign_finish(&ctx2, &sign_key, NULL, sig, &siglen);
+    format_bytes(stdout, 0, 0, "signature", sig, siglen);
+#endif
 
     sm9_sign_init(&ctx);                  // sm3.update(0x02)
     sm9_sign_update(&ctx, data, datalen);  // sm3.update(M)
-    wb_sm9_sign_finish(&ctx, T1, T2, T4, sig, &siglen);
-    
-    // format_bytes(stdout, 0, 0, "signature", sig, siglen);
+    wb_double_sm9_sign_finish(&ctx, T11, T12, T2, dsA1, dsA2, sig, &siglen);
+    // wb_sm9_sign_finish(&ctx, T1, T2, T4, sig, &siglen);
+    format_bytes(stdout, 0, 0, "signature", sig, siglen);
 
-    // sm9_verify_init(&ctx);
-    // sm9_verify_update(&ctx, data, datalen);
-    // if (wb_sm9_verify_finish(T3, &ctx, sig, siglen, &sign_key, (char *)id, idlen) != 1) goto err; ++j;
-    // format_bytes(stdout, 0, 0, "\nverified signature", sig, siglen);
+    sm9_verify_init(&ctx);
+    sm9_verify_update(&ctx, data, datalen);
+    if (sm9_verify_finish(&ctx, sig, siglen, &sign_key, (char *)id, idlen) != 1){
+        goto err;
+        ++j;
+    }else{
+        printf("verification successful!\n");
+    }
 
     sm9_sign_master_key_free(&sign_master);
     sm9_sign_user_key_free(&sign_key);
 
     return 1;
-    err:
-    printf("%s test %d failed\n", __FUNCTION__, j);
+
+err:
     sm9_sign_master_key_free(&sign_master);
     sm9_sign_user_key_free(&sign_key);
     error_print();
@@ -104,7 +127,6 @@ int test_wb_sm9_sign_and_ver(){
 
 #include <stdint.h>
 #include <getopt.h>
-
 int main(int argc, char *argv[]) {
 
     if (core_init() != RLC_OK) {
@@ -112,16 +134,13 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    if (pc_param_set_any() != RLC_OK) {
-        RLC_THROW(ERR_NO_CURVE);
-        core_clean();
-        return 0;
-    }
+    // 参数设置
+    ep_param_set(SM9_P256);
+    ep2_curve_set_twist(RLC_EP_MTYPE);
 
-    test_wb_sm9_sign_and_ver();
+    demo_double_masking_sm9_sign_and_ver();
 
     core_clean();
-
 
     return 0;
 }
