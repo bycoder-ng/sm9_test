@@ -1001,7 +1001,7 @@ void sm9_fp12_back_cyc_sim_t(fp12_t c[], fp12_t a[], int n) {
 	}
 }
 
-static void sm9_fp12_pow(fp12_t c, fp12_t a, bn_t b) {
+void sm9_fp12_pow(fp12_t c, fp12_t a, bn_t b) {
 	fp12_t t;
 
 	if (bn_is_zero(b)) {
@@ -2032,9 +2032,6 @@ int sm9_do_sign_prestep1(const SM9_SIGN_KEY *key, const SM3_CTX *sm3_ctx, SM9_SI
 	double begin, end;
 	uint8_t bin[12 * RLC_FP_BYTES];
 	uint8_t readbin[12 * RLC_FP_BYTES];
-	// 测试pairing性能
-	// PERFORMANCE_TEST_NEW("pairing", sm9_pairing_fast(g, key->Ppubs, SM9_P1));
-
 	// A1: g = e(P1, Ppubs)
 
 	sm9_pairing(g, key->Ppubs, SM9_P1);
@@ -3049,6 +3046,19 @@ int wb_sm9_verify_finish(fp12_t T3[256], SM9_SIGN_CTX *ctx, const uint8_t *sig, 
 
 
 // ----------------- sm9_cosign begin -------------------
+void sm9_cosign_user_key_init(SM9_COSIGN_KEYA *keyA, SM9_COSIGN_KEYB *keyB){
+	ep_null(keyA->DIDA);
+	ep_new(keyA->DIDA);
+	ep2_null(keyA->Ppubs);
+	ep2_new(keyA->Ppubs);
+
+	bn_null(keyB->dIDB);
+	bn_new(keyB->dIDB);
+	bn_null(keyB->dIDB_inv);
+	bn_new(keyB->dIDB_inv);
+	return;
+}
+
 // 根据签名主密钥和用户id生成签名私钥
 int sm9_cosign_master_key_extract_key(SM9_SIGN_MASTER_KEY *msk, const char *id, size_t idlen,
 									  SM9_COSIGN_KEYA *keyA, SM9_COSIGN_KEYB *keyB)
@@ -3085,14 +3095,15 @@ int sm9_cosign_master_key_extract_key(SM9_SIGN_MASTER_KEY *msk, const char *id, 
     bn_mul(t, t, msk->ks);
 
     // d1
-    // bn_rand_mod(d1, N);
-    bn_read_str(d1, d1_t, strlen(d1_t), 16);
+    bn_rand_mod(d1, N);
+    // bn_read_str(d1, d1_t, strlen(d1_t), 16);
 
     // d2 = d1^-1 * t2
     bn_mod_inv(d2, d1 ,N);
     bn_mul(d2, d2, t);
     bn_mod(d2, d2, N);
     bn_mod_inv(d2_inv, d2 ,N);
+
     // DIDA = [d1]P1, dIDB = d2, Ppubs = Ppubs
     ep_mul_gen(keyA->DIDA, d1);
     ep2_copy(keyA->Ppubs, msk->Ppubs);
@@ -3113,20 +3124,22 @@ int sm9_cosign_A1(SM9_COSIGN_KEYA *keya, fp12_t g, bn_t r1, fp12_t w1)
     char r1_str[] = "33C8616B06704813203DFD00965022ED15975C662337AED648835DC4B1CBE";
     ep_t P1;
     bn_t N;
-    fp12_null(g);
-    fp12_new(g);
 
     ep_null(P1);
     ep_new(P1);
     bn_null(N);
     bn_new(N);
+
     g1_get_gen(P1);
     g1_get_ord(N);
+
     // 1. random r1
-    // bn_rand_mod(r1, N);
-    bn_read_str(r1, r1_str, strlen(r1_str), 16);
+    bn_rand_mod(r1, N);
+    // bn_read_str(r1, r1_str, strlen(r1_str), 16);
+
     // 2. g = e(Ppubs, P1)
-//    sm9_pairing(g, keya->Ppubs, P1);
+	// 预计算，作为参数传进来
+
 	// 3. w1 = g^r1
     sm9_fp12_pow(w1, g, r1);
     return 1;
@@ -3151,8 +3164,7 @@ int sm9_cosign_B1(SM9_COSIGN_KEYB *keyb, fp12_t g, const uint8_t *data, size_t d
     char r2_str[] = "33C8616B06704813203DFD00965022ED15975C662337AED648835DC4B1CBE";
 
     // variables for computing h2
-    SM3_CTX sm3_ctx_t;
-    SM3_CTX *sm3_ctx = &sm3_ctx_t;
+    SM3_CTX sm3_ctx, tmp_ctx;
     uint8_t wbuf[32 * 12];
     uint8_t fubw[32 * 12];
     uint8_t ct1[4] = {0,0,0,1};
@@ -3161,11 +3173,12 @@ int sm9_cosign_B1(SM9_COSIGN_KEYB *keyb, fp12_t g, const uint8_t *data, size_t d
     uint8_t Ha[64];
 
     // 1. random r2
-    // bn_rand_mod(r2, N);
-    bn_read_str(r2, r2_str, strlen(r2_str), 16);
+    bn_rand_mod(r2, N);
+    // bn_read_str(r2, r2_str, strlen(r2_str), 16);
 
     // 2. w2 = (g^r2 * w1)^{dIDB^-1}
     sm9_fp12_pow(w2, g, r2);
+	sm9_fp12_mul_t(w2, w2, w1);
     sm9_fp12_pow(w2, w2, keyb->dIDB_inv);  // precompute dIDB^-1
 
     // 3. h = H2(m||w2, N)
@@ -3173,15 +3186,15 @@ int sm9_cosign_B1(SM9_COSIGN_KEYB *keyb, fp12_t g, const uint8_t *data, size_t d
     for(int i = 0;i<384;i++){
         fubw[(11-i/32)*32+i%32] = wbuf[i];
     }
-    sm3_init(sm3_ctx);
-    sm3_update(sm3_ctx, prefix, sizeof(prefix));  // 02
-    sm3_update(sm3_ctx, data, data_len);          // 02||M
-    sm3_update(sm3_ctx, fubw, sizeof(fubw));      // 02||M||w2
-    sm3_update(sm3_ctx, ct1, sizeof(ct1));       // 02||M||w2||1
-    sm3_finish(sm3_ctx, Ha);                     // Ha1
-
-    sm3_update(sm3_ctx, ct2, sizeof(ct2));       // 02||M||w2||1||2 ?
-    sm3_finish(sm3_ctx, Ha + 32);
+    sm3_init(&sm3_ctx);
+    sm3_update(&sm3_ctx, prefix, sizeof(prefix));  // 02
+    sm3_update(&sm3_ctx, data, data_len);          // 02||M
+    sm3_update(&sm3_ctx, fubw, sizeof(fubw));      // 02||M||w2
+	tmp_ctx = sm3_ctx;
+    sm3_update(&sm3_ctx, ct1, sizeof(ct1));       // 02||M||w2||1
+    sm3_finish(&sm3_ctx, Ha);                     // Ha1
+    sm3_update(&tmp_ctx, ct2, sizeof(ct2));       // 02||M||w2||2
+    sm3_finish(&tmp_ctx, Ha + 32);
 
     sm9_fn_from_hash(h, Ha);  // 这里的参数Ha是大小为40的uint8_t数组, sig->h = (Ha mod (n-1)) + 1;
 
