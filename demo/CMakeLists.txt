@@ -14,13 +14,15 @@ endmacro(ADD_MODULE)
 
 ADD_MODULE(error)
 ADD_MODULE(ecdsa)
+ADD_MODULE(masking_ecdsa)
 ADD_MODULE(sm3)
 ADD_MODULE(sm2)
 ADD_MODULE(ecs_sm2)
 ADD_MODULE(paillier_sm2)
 ADD_MODULE(sm9)
 ADD_MODULE(masking_sm9)
-
+ADD_MODULE(double_masking_sm9)
+ADD_MODULE(co_sm9)
 
 # ADD_MODULE(ecs_sm2)
 # ADD_MODULE(ecs_sm2_multithreads)

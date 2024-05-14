@@ -19,7 +19,7 @@ endmacro(ADD_MODULE)
 # ADD_MODULE(paillier_wbsm2)
 # ADD_MODULE(sm2_sign)
 # ADD_MODULE(demo)
-# ADD_MODULE(wb_mask_ecdsa)
+ADD_MODULE(wb_mask_ecdsa)
 # ADD_MODULE(wb_mask_ecdsa_multiprocesses)
 
 # ADD_MODULE(final_fast_hex)
