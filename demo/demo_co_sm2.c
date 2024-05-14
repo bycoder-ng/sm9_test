@@ -66,7 +66,7 @@ static int demo_sm2_cosign(void) {
         printf("verify failed！\n");
     }
 
-    end:
+end:
     bn_free(r);
     bn_free(s);
     bn_free(hdA);
