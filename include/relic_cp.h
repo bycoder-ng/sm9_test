@@ -1258,6 +1258,13 @@ int cp_ecs_sm2_sig(bn_t r, bn_t s, uint8_t *msg, int len, int hash, bn_t d);
 int cp_ecs_sm2_sig_with_hash(bn_t r, bn_t s, bn_t e, bn_t d);
 int cp_ecs_sm2_ver_q(bn_t r, bn_t s, uint8_t *msg, int msg_len, int msg_hash, ec_t q);
 int cp_ecs_sm2_ver(bn_t r, bn_t s, uint8_t *msg, int msg_len, int msg_hash, uint8_t *HA, int HA_len, int HA_hash, ec_t Ppub, ec_t WA);
+
+int cp_sm2_cosign_init_sec_key(bn_t hd, ep_t W);
+int cp_sm2_cosign_gen_pub_key(ep_t PA, bn_t hdA, ep_t WS);
+int cp_sm2_cosign_A1(ep_t QA, bn_t kA, const ep_t PA);
+int cp_sm2_cosign_B1(bn_t r, bn_t s1,  uint8_t *msg, int len, int hash, bn_t hdS, ep_t WS, ep_t QA);
+int cp_sm2_cosign_A2(bn_t s, const bn_t r, bn_t hdA, bn_t kA, bn_t s1);
+
 /**
  * Reads sign parameters from the file.
  *
