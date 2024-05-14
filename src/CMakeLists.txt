@@ -135,6 +135,8 @@ if (WITH_CP)
         list(APPEND RELIC_SRCS "cp/relic_cp_ecs_sm2.c")
         list(APPEND RELIC_SRCS "cp/relic_cp_paillier_wbsm2_gen.c")
         list(APPEND RELIC_SRCS "cp/relic_cp_paillier_wbsm2_sign.c")
+        list(APPEND RELIC_SRCS "cp/relic_cp_masking_wbecdsa.c")
+
 #        list(APPEND RELIC_SRCS "cp/relic_cp_ecss.c")
 #        list(APPEND RELIC_SRCS "cp/relic_cp_vbnn.c")
 #        list(APPEND RELIC_SRCS "cp/relic_cp_pok.c")
