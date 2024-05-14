@@ -149,7 +149,6 @@ int test_wb_sm9_sign_and_ver(){
         ep_null(T4[i]);
         ep_new(T4[i]);
     }
-    // PERFORMANCE_TEST_2("wb_sm9_genT", wb_sm9_genT(T1,T2,T3,T4,&sign_key));
     wb_sm9_genT(T1, T2, T3, T4, &sign_key);
 
     sm9_sign_init(&ctx);                  // sm3.update(0x02)
@@ -179,7 +178,6 @@ int test_wb_sm9_sign_and_ver(){
 #include <stdint.h>
 #include <getopt.h>
 int main(int argc, char *argv[]) {
-
     if (core_init() != RLC_OK) {
         core_clean();
         return 1;
@@ -197,4 +195,3 @@ int main(int argc, char *argv[]) {
 
     return 0;
 }
-

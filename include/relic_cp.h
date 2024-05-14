@@ -120,10 +120,8 @@ typedef struct {
 void sm9_init();
 void sm9_clean();
 
-// sm9 pairing and its update
+// sm9 pairing
 void sm9_pairing(fp12_t r, const ep2_t Q, const ep_t P);
-void sm9_pairing_fast(fp12_t r, const ep2_t Q, const ep_t P);
-void sm9_pairing_fastest(fp12_t r, const ep2_t Q, const ep_t P);
 
 // sm9 signature
 int sm9_sign_master_key_extract_key(SM9_SIGN_MASTER_KEY *msk, const char *id, size_t idlen, SM9_SIGN_KEY *key);
@@ -1205,6 +1203,10 @@ int cp_ecdsa_sig(bn_t r, bn_t s, uint8_t *msg, int len, int hash, bn_t d);
  */
 int cp_ecdsa_ver(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t q);
 
+int wb_mask_ecdsa_genT(ec_t T1[256], bn_t T2[256], bn_t T3[256], ec_t g1, bn_t k[256], bn_t u, bn_t d_inv);
+int wb_mask_ecdsa_sig_with_hash(bn_t r, bn_t s, bn_t e, ec_t T1[256], bn_t T2[256], bn_t T3[256]);
+int wb_mask_ecdsa_ver(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t q, ec_t g1);
+int wb_mask_ecdsa_sig(bn_t r, bn_t s, uint8_t *msg, int len, int hash, ec_t T1[256], bn_t T2[256], bn_t T3[256]);
 /**
  * Generates an Elliptic Curve Schnorr Signature key pair.
  *
