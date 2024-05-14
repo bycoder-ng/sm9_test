@@ -80,6 +80,80 @@ end:
     return 0;
 }
 
+static int demo_sm2_do_codecrypt(void)
+{
+	SM2_KEY sm2_key;
+	uint8_t plaintext[] = "Hello World!";
+	SM2_CIPHERTEXT ciphertext;
+
+	uint8_t plainbuf[SM2_MAX_PLAINTEXT_SIZE] = {0};
+	size_t plainlen = 0;
+	int r = 0;
+    
+    // 生成公钥证书
+    uint8_t c[32];
+    bn_t kA, eA, eS;
+    ep_t WA, WS, PA;
+    bn_null(kA);
+    bn_new(kA);
+    bn_null(eA);
+    bn_new(eA);
+    bn_null(eS);
+    bn_new(eS);
+    ep_null(WA);
+    ep_new(WA);
+    ep_null(WS);
+    ep_new(WS);
+    ep_null(PA);
+    ep_new(PA);
+    
+    sm2_codec_key_generate_A1(kA, WA);
+    sm2_codec_key_generate_B1(c, WS, PA, eS, WA);
+    sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
+    
+    sm2_key_init(&sm2_key);
+    ep_copy(sm2_key.public_key, PA);
+	// if (sm2_key_generate(&sm2_key) != 1) {
+	// 	error_print();
+	// 	return -1;
+	// }
+
+	if (sm2_do_encrypt(&sm2_key, plaintext, sizeof(plaintext), &ciphertext) == 1){
+        printf("加密成功！\n");
+
+        ep_t C1, CS1;
+        ep_null(C1);
+        ep_new(C1);
+        ep_null(CS1);
+        ep_new(CS1);
+        sm2_do_codecrypt_A1(C1, &ciphertext);
+        sm2_do_codecrypt_B1(CS1, eS, C1);
+        sm2_do_codecrypt_A2(plainbuf, &plainlen, eA, CS1, C1, &ciphertext);
+        // if (sm2_do_decrypt(&sm2_key, &ciphertext, plainbuf, &plainlen) == 1)
+        // {
+        //     printf("解密成功！\n");
+        // }else{
+        //     printf("解密失败！\n");
+        //     error_print();
+		//     return -1;
+        // }
+    }else{
+        printf("加密失败！\n");
+        error_print();
+		return -1;
+    }
+    
+	if (plainlen != sizeof(plaintext)
+		|| memcmp(plainbuf, plaintext, sizeof(plaintext)) != 0) {
+        printf("解密失败！\n");  
+		error_print();
+		return -1;
+	}
+    printf("明文对比成功！\n");
+	printf("%s() ok\n", __FUNCTION__);
+	return 1;
+}
+
 int main() {
     // 为参数分配空间
     if (core_init() != RLC_OK) {
@@ -91,8 +165,8 @@ int main() {
     // 为参数设置具体的值
     ep_param_set(SM2_P256);
 
-    demo_sm2_cosign();
-    
+    // demo_sm2_cosign();
+    demo_sm2_do_codecrypt();
     core_clean();
     return 0;
 }

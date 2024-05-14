@@ -45,7 +45,13 @@ static int all_zero(const uint8_t *buf, size_t len)
 	}
 	return 1;
 }
-
+int sm2_key_init(SM2_KEY *key){
+    bn_null(key->private_key);
+    bn_new(key->private_key);
+    ep_null(key->public_key);
+    ep_new(key->public_key);
+    return 1;
+}
 int sm2_key_generate(SM2_KEY *key)
 {
 	bn_t n;
@@ -57,7 +63,11 @@ int sm2_key_generate(SM2_KEY *key)
     ec_mul_gen(key->public_key, key->private_key);
 	return 1;
 }
-
+int sm2_key_free(SM2_KEY *key){
+    bn_free(key->private_key);
+    ep_free(key->public_key);
+    return 1;
+}
 int sm2_ciphertext_print(FILE *fp, int fmt, int ind, const char *label, const uint8_t *a, size_t alen)
 {
 	uint8_t buf[512] = {0};
@@ -166,7 +176,6 @@ retry:
     sm2_jacobian_point_to_bytes(C1, (uint8_t *)&out->point);
     // ep_write_bin((uint8_t *)&out->point, 64, C1, 0);
     
-
 	// k * P = (x2, y2)
 	// sm2_jacobian_point_mul(kP, k, P);
 	// sm2_jacobian_point_to_bytes(kP, x2y2);
@@ -301,13 +310,11 @@ int sm2_do_decrypt(const SM2_KEY *key, const SM2_CIPHERTEXT *in, uint8_t *out, s
 	// 	return -1;
 	// }
     // ep_read_bin(C1, (uint8_t *)&in->point, 64);
-     printf("000\n");
     sm2_jacobian_point_from_bytes(C1, (uint8_t *)&in->point);
     if (!ep_on_curve(C1)) {
     	error_print();
     	return -1;
     }
-    printf("aaa\n");
 	// check if S = h * C1 is point at infinity
 	// this will not happen, as SM2_POINT can not present point at infinity
 
@@ -315,19 +322,15 @@ int sm2_do_decrypt(const SM2_KEY *key, const SM2_CIPHERTEXT *in, uint8_t *out, s
     ep_mul(C1, C1, key->private_key);
 	// sm2_bn_from_bytes(d, key->private_key);
 	// sm2_jacobian_point_mul(C1, d, C1);
-    printf("bbb\n");
 
 	// t = KDF(x2 || y2, klen) and check t is not all zeros
 	sm2_jacobian_point_to_bytes(C1, x2y2);
-    printf("ccc\n");
 
-    // ep_write_bin(x2y2, 64, C1, 0);
 	sm2_kdf(x2y2, 64, in->ciphertext_size, out);
 	if (all_zero(out, in->ciphertext_size)) {
 		error_print();
 		goto end;
 	}
-    printf("ddd\n");
 
 	// M = C2 xor t
 	gmssl_memxor(out, out, in->ciphertext, in->ciphertext_size);
@@ -371,3 +374,4 @@ int sm2_decrypt(const SM2_KEY *key, const uint8_t *in, size_t inlen, uint8_t *ou
 	}
 	return 1;
 }
+

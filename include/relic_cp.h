@@ -46,6 +46,7 @@
 /*============================================================================*/
 /* SM9 definitions.                                                          */
 /*============================================================================*/
+#include "gmssl/sm2.h"
 #include "gmssl/sm3.h"
 #include "gmssl/error.h"
 #include "gmssl/mem.h"
@@ -1265,6 +1266,12 @@ int cp_sm2_cosign_A1(ep_t QA, bn_t kA, const ep_t PA);
 int cp_sm2_cosign_B1(bn_t r, bn_t s1,  uint8_t *msg, int len, int hash, bn_t hdS, ep_t WS, ep_t QA);
 int cp_sm2_cosign_A2(bn_t s, const bn_t r, bn_t hdA, bn_t kA, bn_t s1);
 
+int sm2_codec_key_generate_A1(bn_t kA, ep_t WA);
+int sm2_codec_key_generate_B1(uint8_t c[32], ep_t WS, ep_t PA, bn_t eS, const ep_t WA);
+int sm2_codec_key_generate_A2(bn_t eA, const ep_t PA, const bn_t kA, const uint8_t c[32], const ep_t WS);
+int sm2_do_codecrypt_A1(ep_t C1, const SM2_CIPHERTEXT *in);
+int sm2_do_codecrypt_B1(ep_t CS1, const bn_t eS, const ep_t C1);
+int sm2_do_codecrypt_A2(uint8_t *out, size_t *outlen, const bn_t eA, const ep_t CS1, const ep_t C1, const SM2_CIPHERTEXT *in);
 /**
  * Reads sign parameters from the file.
  *
