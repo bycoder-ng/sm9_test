@@ -4,6 +4,7 @@ rm -rf build && mkdir build && cd build && cmake .. && make -j12 &&
 # bench性能测试
 # ./bin/bench_ecs_sm2
 
+
 # test正确性测试
 # ./bin/test_ecs_sm2
 # ./bin/test_sm9_pairing
