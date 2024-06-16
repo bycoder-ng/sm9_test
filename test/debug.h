@@ -3,10 +3,10 @@
 #define PERFORMANCE_TEST_H
 #include <time.h>
 #define SECOND_TEST 3
-time_t begin_t, end_t;
-size_t count_t;
-double time_used;
-size_t second_t;
+static time_t begin_t, end_t;
+static size_t count_t;
+static double time_used;
+static size_t second_t;
 
 #if 1
 // 测试性能1：测试运行times次所花的时间
