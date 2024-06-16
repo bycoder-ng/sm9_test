@@ -118,6 +118,16 @@ typedef struct {
 	ep2_t de;
 } SM9_ENC_KEY;
 
+typedef struct {
+	ep2_t DIDA;  // de = [DIDB^-1*t2]P_2 = [DIDB^-1]de
+    ep_t Ppube;
+} SM9_CODEC_KEYA;
+
+typedef struct {
+	ep_t Ppube;  // 加密主公钥
+    bn_t DIDB;
+} SM9_CODEC_KEYB;
+
 void sm9_init();
 void sm9_clean();
 
@@ -145,7 +155,23 @@ int sm9_kem_decrypt(const SM9_ENC_KEY *key, const char *id, size_t idlen, const 
 int sm9_encrypt(const SM9_ENC_KEY *mpk, const char *id, size_t idlen,const uint8_t *in, size_t inlen, uint8_t *out, size_t *outlen);
 int sm9_decrypt(const SM9_ENC_KEY *key, const char *id, size_t idlen,const uint8_t *in, size_t inlen, uint8_t *out, size_t *outlen);
 void enc_master_key_init(SM9_ENC_MASTER_KEY *tem);
+int sm9_do_encrypt(const SM9_ENC_KEY *mpk, const char *id, size_t idlen, const uint8_t *in, size_t inlen, ep_t C1, uint8_t *c2, uint8_t c3[SM3_HMAC_SIZE]);
+int sm9_do_decrypt(const SM9_ENC_KEY *key, const char *id, size_t idlen, const ep_t C1, const uint8_t *c2, size_t c2len, const uint8_t c3[SM3_HMAC_SIZE], uint8_t *out);
 
+// cosm9
+void sm9_cosign_user_key_init(SM9_COSIGN_KEYA *keyA, SM9_COSIGN_KEYB *keyB);
+int sm9_cosign_master_key_extract_key(SM9_SIGN_MASTER_KEY *msk, const char *id, size_t idlen, SM9_COSIGN_KEYA *keyA, SM9_COSIGN_KEYB *keyB);
+int sm9_cosign_A1(SM9_COSIGN_KEYA *keya, fp12_t g, bn_t r1, fp12_t w1);
+int sm9_cosign_B1(SM9_COSIGN_KEYB *keyb, fp12_t g, const uint8_t *data, size_t data_len, fp12_t w1, bn_t s_t, bn_t h);
+int sm9_cosign_A2(SM9_COSIGN_KEYA *keya, bn_t r1, bn_t s_t, bn_t h, ep_t S);
+void sm9_codec_user_key_init(SM9_CODEC_KEYA *keyA, SM9_CODEC_KEYB *keyB);
+void sm9_codec_user_key_free(SM9_CODEC_KEYA *keyA, SM9_CODEC_KEYB *keyB);
+int sm9_codec_master_key_extract_key(SM9_ENC_MASTER_KEY *msk, const char *id, size_t idlen, SM9_CODEC_KEYA *keyA, SM9_CODEC_KEYB *keyB);
+int sm9_do_codec_A1(const SM9_CODEC_KEYA *key, const ep_t C1, fp12_t w1);
+int sm9_do_codec_B1(const SM9_CODEC_KEYB *key, const char *id, size_t idlen,
+	const ep_t C1, const uint8_t *c2, size_t c2len, const uint8_t c3[SM3_HMAC_SIZE],
+	const fp12_t w1, uint8_t *out);
+void sm9_fp12_pow(fp12_t c, fp12_t a, bn_t b);
 
 /*============================================================================*/
 /* Type definitions.                                                          */

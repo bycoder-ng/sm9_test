@@ -3227,6 +3227,146 @@ int sm9_cosign_A2(SM9_COSIGN_KEYA *keya, bn_t r1, bn_t s_t, bn_t h, ep_t S)
 }
 // ----------------- sm9_cosign end -------------------
 
+// ----------------- sm9_codec begin ------------------
+int sm9_do_codec_A1(const SM9_CODEC_KEYA *key, const ep_t C1, fp12_t w1)
+{
+    // w1 = e(C1, DIDA);
+    sm9_pairing(w1, key->DIDA, C1);
+	return 1;
+}
+
+int sm9_do_codec_B1(const SM9_CODEC_KEYB *key, const char *id, size_t idlen,
+	const ep_t C1, const uint8_t *c2, size_t c2len, const uint8_t c3[SM3_HMAC_SIZE],
+	const fp12_t w1, uint8_t *out)
+{
+	SM3_HMAC_CTX hmac_ctx;
+	uint8_t k[SM9_MAX_PLAINTEXT_SIZE + SM3_HMAC_SIZE];
+	uint8_t mac[SM3_HMAC_SIZE];
+
+	if (c2len > SM9_MAX_PLAINTEXT_SIZE) {
+		error_print();
+		return -1;
+	}
+
+	// if (sm9_kem_decrypt(key, id, idlen, C1, sizeof(k), k) != 1) {
+	// 	error_print();
+	// 	return -1;
+	// }
+    fp12_t w;
+	fp12_null(w);
+	fp12_new(w);
+	uint8_t wbuf[32 * 12];
+	uint8_t fubw[32 * 12];
+	uint8_t cbuf[65];
+	SM3_KDF_CTX kdf_ctx;
+
+	// B1: check C in G1
+
+	ep_write_bin(cbuf,65,C1,0);
+	//sm9_point_to_uncompressed_octets(C, cbuf);
+
+	// B2: w = e(C1, de);
+    sm9_fp12_pow(w, w1, key->DIDB);
+	fp12_write_bin(wbuf, 32*12, w, 0);  // pack表示是否压缩
+	// A4: h = H2(M || w, N)
+	// hlen = 8*(5*bitlen(N)/32) = 8*40，8*40表示的是比特长度，也就是40字节
+	for(int i = 0;i<384;i++){
+		fubw[(11-i/32)*32+i%32] = wbuf[i];
+	}
+
+	// B3: K = KDF(C || w || ID, klen)
+	sm3_kdf_init(&kdf_ctx, sizeof(k));
+	sm3_kdf_update(&kdf_ctx, cbuf + 1, 64);
+	sm3_kdf_update(&kdf_ctx, fubw, sizeof(fubw));
+	sm3_kdf_update(&kdf_ctx, (uint8_t *)id, idlen);
+	sm3_kdf_finish(&kdf_ctx, k);
+
+	if (mem_is_zero(k, sizeof(k))) {
+		error_print();
+		return -1;
+	}
+	fp12_free(w);
+	gmssl_secure_clear(wbuf, sizeof(wbuf));
+	gmssl_secure_clear(fubw, sizeof(fubw));
+	gmssl_secure_clear(&kdf_ctx, sizeof(kdf_ctx));
+
+	//sm3_hmac(k + c2len, SM3_HMAC_SIZE, c2, c2len, mac);
+	sm3_hmac_init(&hmac_ctx, k + c2len, SM3_HMAC_SIZE);
+	sm3_hmac_update(&hmac_ctx, c2, c2len);
+	sm3_hmac_finish(&hmac_ctx, mac);
+	gmssl_secure_clear(&hmac_ctx, sizeof(hmac_ctx));
+
+	if (gmssl_secure_memcmp(c3, mac, sizeof(mac)) != 0) {
+		error_print();
+		return -1;
+	}
+	gmssl_memxor(out, k, c2, c2len);
+	return 1;
+}
+
+void sm9_codec_user_key_init(SM9_CODEC_KEYA *keyA, SM9_CODEC_KEYB *keyB){
+	ep_null(keyA->Ppube);
+	ep_new(keyA->Ppube);
+	ep2_null(keyA->DIDA);
+	ep2_new(keyA->DIDA);
+
+	bn_null(keyB->DIDB);
+	bn_new(keyB->DIDB);
+	ep_null(keyB->Ppube);
+	ep_new(keyB->Ppube);
+}
+
+void sm9_codec_user_key_free(SM9_CODEC_KEYA *keyA, SM9_CODEC_KEYB *keyB){
+	ep_free(keyA->Ppube);
+	ep2_free(keyA->DIDA);
+
+	bn_free(keyB->DIDB);
+	ep_free(keyB->Ppube);
+}
+
+int sm9_codec_master_key_extract_key(SM9_ENC_MASTER_KEY *msk, const char *id, size_t idlen,
+	SM9_CODEC_KEYA *keyA, SM9_CODEC_KEYB *keyB)
+{
+	bn_t t, group_order, d_inv;
+	bn_null(t);
+	bn_new(t);
+	bn_null(group_order);
+	bn_new(group_order);
+    bn_null(d_inv);
+	bn_new(d_inv);
+    
+	g1_get_ord(group_order);
+
+    bn_rand_mod(keyB->DIDB, group_order);
+
+	// t1 = H1(ID || hid, N) + ke
+	sm9_hash1(t, id, idlen, SM9_HID_ENC);
+	bn_add(t, t, msk->ke);
+	if (bn_is_zero(t)) {
+		error_print();
+		return -1;
+	}
+
+	// t2 = ke * t1^-1
+	bn_mod_inv(t,t,group_order);
+	bn_mul(t,t,msk->ke);
+	
+	// de = DIDB^-1 * t2 * P2
+    bn_mod_inv(d_inv, keyB->DIDB, group_order);
+    bn_mul(t, t, d_inv);
+	ep2_mul_gen(keyA->DIDA, t);
+
+	//keyA->Ppube = msk->Ppube;
+    //keyB->Ppube = msk->Ppube;
+	ep_copy(keyA->Ppube, msk->Ppube);
+	ep_copy(keyB->Ppube, msk->Ppube);
+
+	bn_free(t);
+    bn_free(d_inv);
+	bn_free(group_order);
+	return 1;
+}
+// ----------------- sm9_codec end --------------------
 // sm9 签名
 int sm9_sign_init(SM9_SIGN_CTX *ctx)
 {
