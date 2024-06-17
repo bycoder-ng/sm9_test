@@ -11,13 +11,13 @@ rm -rf build && mkdir build && cd build && cmake .. && make -j12 &&
 # ./bin/bench_co_sm2_dec
 # ./bin/bench_co_sm2_gkey_s
 # ./bin/bench_co_sm2_gkey_e
-# ./bin/bench_sm9
+./bin/bench_sm9
 # ./bin/bench_sm9_ver
 # ./bin/bench_sm9_enc
 # ./bin/bench_sm9_dec
 # ./bin/bench_co_sm9_gkey_s
 # ./bin/bench_co_sm9_gkey_e
-./bin/bench_co_sm9_dec
+# ./bin/bench_co_sm9_dec
 # ./bin/bench_co_sm9
 
 

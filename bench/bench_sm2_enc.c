@@ -11,7 +11,7 @@
 #include "bench_multiprocess.h"
 
 // sm2签名和验签正确性测试
-#define MAX_SIZE 30000
+#define MAX_SIZE 300000
 
 SM2_KEY sm2_key;
 uint8_t plaintext[] = "Hello World!";

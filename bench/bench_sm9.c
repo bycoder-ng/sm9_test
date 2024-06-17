@@ -17,11 +17,11 @@ SM9_SIGN_KEY sign_key;
 SM9_SIGNATURE signature[MAX_SIZE];
 uint8_t sig[104];
 size_t siglen;
-ep_t g;
+fp12_t g;
 
 int init_vars(){    
-    ep_null(g);
-    ep_new(g);
+    fp12_null(g);
+    fp12_new(g);
     for (size_t i = 0; i < MAX_SIZE; i++)
     {
         bn_null(signature[i].h);
@@ -32,13 +32,14 @@ int init_vars(){
 
     // SM9_SIGN_KEY sign_key;
     SM9_SIGN_MASTER_KEY sign_master;
-
     sm9_sign_user_key_init(&sign_key);
+
     sm9_sign_master_key_init(&sign_master);
 
     // 根据ks生成用户的签名密钥
     const char *id = "Alice";
     int idlen = 5;
+
     sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
 
     // 初始化P1
@@ -49,7 +50,6 @@ int init_vars(){
 
     // 预计算 g
     sm9_pairing(g, sign_key.Ppubs, SM9_P1);
-
 }
 
 void run_test(int pid, size_t start, size_t end)

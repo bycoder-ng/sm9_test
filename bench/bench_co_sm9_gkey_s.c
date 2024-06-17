@@ -20,7 +20,7 @@ SM9_SIGNATURE signature[MAX_SIZE];
 SM9_SIGN_MASTER_KEY sign_master;
 uint8_t sig[104];
 size_t siglen;
-ep_t g;
+fp12_t g;
 bn_t r1;
 fp12_t w1;
 bn_t s_t, h;

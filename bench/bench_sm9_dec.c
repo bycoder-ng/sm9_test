@@ -22,35 +22,21 @@ size_t declen = 20;
 SM9_ENC_MASTER_KEY msk;
 
 int init_vars() {
-
-
-    //enc_master_key_init(&msk);
-    //enc_user_key_init(&enc_key);
-	
 	ep_null(enc_key.Ppube);
 	ep_new(enc_key.Ppube);
 	ep2_null(enc_key.de);
 	ep2_new(enc_key.de);
 
-
-
-
-
-	
-
 	enc_master_key_init(&msk);
 
 	if (sm9_enc_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &enc_key) < 0) error_print(); 
-	format_bytes(stdout, 0, 0, "plaintext", data, 20);
+	// format_bytes(stdout, 0, 0, "plaintext", data, 20);
 	if (sm9_encrypt(&enc_key, (char *)IDB, sizeof(IDB), data, sizeof(data), out, &outlen) < 0) error_print();
-	format_bytes(stdout, 0, 0, "ciphertext", out, outlen);
+	// format_bytes(stdout, 0, 0, "ciphertext", out, outlen);
     // for(int i=0;i<10;i++){
     //     sm9_decrypt(&enc_key, (char *)IDB, sizeof(IDB), out, outlen, dec, &declen) ;
     //     format_bytes(stdout, 0, 0, "dectext", dec, declen);
     // }
-
-	
-
 
 	return 1;
 
