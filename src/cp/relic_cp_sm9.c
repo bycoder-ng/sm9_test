@@ -3383,7 +3383,7 @@ int sm9_sign_update(SM9_SIGN_CTX *ctx, const uint8_t *data, size_t datalen)
 	return 1;
 }
 
-int sm9_sign_finish(SM9_SIGN_CTX *ctx, const SM9_SIGN_KEY *key, ep_t g, uint8_t *sig, size_t *siglen)
+int sm9_sign_finish(SM9_SIGN_CTX *ctx, const SM9_SIGN_KEY *key, fp12_t g, uint8_t *sig, size_t *siglen)
 {
 	SM9_SIGNATURE signature;
 	ep_t SM9_P1;
@@ -3518,7 +3518,7 @@ int sm9_do_verify(const SM9_SIGN_KEY *mpk, const char *id, size_t idlen,
 	sm9_fn_from_hash(h2, Ha);
 
 	if (bn_cmp(h2, sig->h) != 0) {
-		printf("error:\n");
+		printf("sm9_do_verify error:\n");
 		bn_print(h2);
 		bn_print(sig->h);
 		return 0;

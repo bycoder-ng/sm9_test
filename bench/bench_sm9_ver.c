@@ -10,14 +10,13 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 3000
+#define MAX_SIZE 10000
 
-SM9_SIGN_CTX ctx;
+SM9_SIGN_CTX ctx_sign, ctx_var;
 SM9_SIGN_KEY sign_key;
 SM9_SIGNATURE signature[MAX_SIZE];
 uint8_t sig[104];
 size_t siglen;
-ep_t g;
 
 const char *id = "Alice";
 int idlen = 5;
@@ -25,8 +24,11 @@ uint8_t data[20] = {0x43, 0x68, 0x69, 0x6E, 0x65, 0x73, 0x65, 0x20, 0x49, 0x42, 
 int datalen = 20;
 
 int init_sign_vars(){    
-    ep_null(g);
-    ep_new(g);
+    fp12_t g;
+
+    fp12_null(g);
+    fp12_new(g);
+    
     for (size_t i = 0; i < MAX_SIZE; i++)
     {
         bn_null(signature[i].h);
@@ -34,7 +36,6 @@ int init_sign_vars(){
         ep_null(signature[i].S);
         ep_new(signature[i].S);
     }
-
 
     // SM9_SIGN_KEY sign_key;
     SM9_SIGN_MASTER_KEY sign_master;
@@ -56,11 +57,10 @@ int init_sign_vars(){
 
     for (size_t i = 0; i < MAX_SIZE; i++)
     {
-        sm9_sign_init(&ctx);                  // sm3.update(0x02)
-        sm9_sign_update(&ctx, data, datalen);  // sm3.update(M)
-        sm9_do_sign(g, &sign_key, &ctx.sm3_ctx, &signature[i]);
+        sm9_sign_init(&ctx_sign);                  // sm3.update(0x02)
+        sm9_sign_update(&ctx_sign, data, datalen);  // sm3.update(M)
+        sm9_do_sign(g, &sign_key, &ctx_sign.sm3_ctx, &signature[i]);
     }
-
     
 }
 
@@ -73,9 +73,9 @@ void run_verify(int pid, size_t start, size_t end)
     // printf("pid %d run [%d, %d]\n", pid, start, end);
     for (size_t i = start; i < end; i++)
     {
-        sm9_verify_init(&ctx);
-        sm9_verify_update(&ctx, data, datalen);
-        sm9_do_verify(&sign_key,id,idlen,&ctx.sm3_ctx,&signature[i]);
+        sm9_verify_init(&ctx_var);
+        sm9_verify_update(&ctx_var, data, datalen);
+        sm9_do_verify(&sign_key,id,idlen,&ctx_var.sm3_ctx,&signature[i]);
     }
     // 打印调试信息
     // printf("process-%d do %d jobs\n", pid, end-start);
@@ -100,10 +100,10 @@ int main(int argc, char *argv[]) {
 #if 1
     init_sign_vars();
     
-    bench_multiprocesses("SM9_verify", MAX_SIZE, 1, run_verify);
-    bench_multiprocesses("SM9_verify", MAX_SIZE, 2, run_verify);
-    bench_multiprocesses("SM9_verify", MAX_SIZE, 4, run_verify);
-    bench_multiprocesses("SM9_verify", MAX_SIZE, 8, run_verify);
+    // bench_multiprocesses("SM9_verify", MAX_SIZE, 1, run_verify);
+    // bench_multiprocesses("SM9_verify", MAX_SIZE, 2, run_verify);
+    // bench_multiprocesses("SM9_verify", MAX_SIZE, 4, run_verify);
+    bench_multiprocesses("SM9_verify", MAX_SIZE, 64, run_verify);
     
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
