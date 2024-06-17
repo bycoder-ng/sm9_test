@@ -72,12 +72,12 @@ static void init_vars(){
 
 void run_test(int pid, int start,int end){
     for(int i=start;i<end;i++){
-        sm2_codec_key_generate_A1(kA, WA, NULL, NULL);
-        sm2_codec_key_generate_B1(c, WS, PA, eS, WA, NULL, NULL, NULL, NULL);
-        sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
-        // sm2_codec_key_generate_A1(kA, WA, kA_in, WA_in);
-        // sm2_codec_key_generate_B1(c, WS, PA, eS, WA, kS_in, dA_in, WS_in, PA_in);
+        // sm2_codec_key_generate_A1(kA, WA, NULL, NULL);
+        // sm2_codec_key_generate_B1(c, WS, PA, eS, WA, NULL, NULL, NULL, NULL);
         // sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
+        sm2_codec_key_generate_A1(kA, WA, kA_in, WA_in);
+        sm2_codec_key_generate_B1(c, WS, PA, eS, WA, kS_in, dA_in, WS_in, PA_in);
+        sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
     }
     exit(pid+100);
 }

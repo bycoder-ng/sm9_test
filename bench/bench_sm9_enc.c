@@ -91,7 +91,7 @@ int main(int argc, char *argv[]) {
 
 #if 1
     init_vars();
-    bench_multiprocesses("SM9_sign", 10000, 1, run_test);
+    bench_multiprocesses("SM9_enc", 1000, 1, run_test);
     // bench_multiprocesses("SM9_sign", MAX_SIZE, 2, run_test);
     // bench_multiprocesses("SM9_sign", MAX_SIZE, 4, run_test);
     bench_multiprocesses("SM9_enc", MAX_SIZE, 32, run_test);
