@@ -26,7 +26,7 @@ fp12_t w1;
 bn_t s_t, h;
 int idlen=5;
 ep_t SM9_P1;
-int init_sign_vars(){
+int init_vars(){
     for(size_t i=0;i<MAX_SIZE;i++){
         bn_null(signature[i].h);
         bn_new(signature[i].h);
@@ -51,7 +51,7 @@ int init_sign_vars(){
     
 }
 
-void run_sign(int pid, size_t start, size_t end){
+void run_test(int pid, size_t start, size_t end){
  
      for(size_t i=start;i<end;i++){
             sm9_sign_user_key_init(&sign_key);
@@ -95,11 +95,11 @@ int main(int argc, char *argv[]) {
     }
 
 #if 1
-    init_sign_vars();
-    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 1, run_sign);
-    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_sign);
-    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_sign);
-    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 8, run_sign);
+    init_vars();
+    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 1, run_test);
+    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_test);
+    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 64, run_test);
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif

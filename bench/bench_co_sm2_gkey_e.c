@@ -26,7 +26,7 @@ uint8_t c[32];
 bn_t kA;
 ep_t WA, WS, PA;
 
-static void init_dec_vars(){
+static void init_vars(){
     
     bn_null(kA);
     bn_new(kA);
@@ -43,7 +43,7 @@ static void init_dec_vars(){
 
 }
 
-void run_g(int pid, int start,int end){
+void run_test(int pid, int start,int end){
    
     for(int i=start;i<end;i++){
         sm2_codec_key_generate_A1(kA, WA);
@@ -52,7 +52,15 @@ void run_g(int pid, int start,int end){
     }
     exit(pid+100);
 }
-
+void free_vars(){
+    bn_free(eA);
+    bn_free(eS);
+    bn_free(kA);
+    ep_free(WA);
+    ep_free(eS);
+    ep_free(kA);
+    return ;
+}
 
 
 int main() {
@@ -69,27 +77,19 @@ int main() {
     ep_param_set(SM2_P256);
 
 #if 1
-    init_dec_vars();
+    init_vars();
     // run_dec(1,0,3);
     // demo_sm2_do_codecrypt();
     
-    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 1, run_g);
-    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 2, run_g);
-    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 4, run_g);
-    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 8, run_g);
+    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 1, run_test);
+    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 2, run_test);
+    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 64, run_test);
     
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif
-    void free_vars(){
-    bn_free(eA);
-    bn_free(eS);
-    bn_free(kA);
-    ep_free(WA);
-    ep_free(eS);
-    ep_free(kA);
-    return ;
-}
+    free_vars();
     core_clean();
 
     //free(data);
