@@ -25,7 +25,7 @@ uint8_t plaintext[] = "Hello World!";
 uint8_t c[32];
 ep_t WA, WS, PA;
 
-static void init_dec_vars(){
+static void init_vars(){
     // 参数定义为局部变量
     // ep_t C1, CS1;
     // bn_t eA, eS;
@@ -80,7 +80,7 @@ static void init_dec_vars(){
     sm2_do_encrypt(&sm2_key,plaintext,sizeof(plaintext),&ciphertext);
 }
 
-void run_dec(int pid, int start,int end){
+void run_test(int pid, int start,int end){
     ep_t C1, CS1;
     ep_null(C1);
     ep_new(C1);
@@ -121,14 +121,14 @@ int main() {
     ep_param_set(SM2_P256);
 
 #if 1
-    init_dec_vars();
+    init_vars();
     // run_dec(1,0,3);
     // demo_sm2_do_codecrypt();
     
-    bench_multiprocesses("SM2_co_dec", MAX_SIZE, 1, run_dec);
-    bench_multiprocesses("SM2_co_dec", MAX_SIZE, 2, run_dec);
-    bench_multiprocesses("SM2_co_dec", MAX_SIZE, 4, run_dec);
-    bench_multiprocesses("SM2_co_dec", MAX_SIZE, 8, run_dec);
+    // bench_multiprocesses("SM2_co_dec", MAX_SIZE, 1, run_test);
+    // bench_multiprocesses("SM2_co_dec", MAX_SIZE, 2, run_test);
+    // bench_multiprocesses("SM2_co_dec", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM2_co_dec", MAX_SIZE, 64, run_test);
     
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);

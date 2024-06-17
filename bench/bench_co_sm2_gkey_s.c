@@ -23,7 +23,7 @@ ep_t WA, WS, PA;
 ep_t QA;
 bn_t s1, kA;
 
-void init_sign_vars(){
+void init_vars(){
     
     bn_null(r);
     bn_null(s);
@@ -49,7 +49,7 @@ void init_sign_vars(){
 
 }
 
-void run_sign(int pid, size_t start, size_t end)
+void run_test(int pid, size_t start, size_t end)
 {
     for(int i=start;i<end;i++){
         cp_sm2_cosign_init_sec_key(hdA, WA);
@@ -85,11 +85,11 @@ int main() {
     ep_param_set(SM2_P256);
 
 #if 1
-    init_sign_vars();
-    bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 1, run_sign);
-    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_sign);
-    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_sign);
-    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 8, run_sign);
+    init_vars();
+    // bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 1, run_test);
+    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_test);
+    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 8, run_test);
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif

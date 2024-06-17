@@ -19,7 +19,7 @@ uint8_t sig[104];
 size_t siglen;
 ep_t g;
 
-int init_sign_vars(){    
+int init_vars(){    
     ep_null(g);
     ep_new(g);
     for (size_t i = 0; i < MAX_SIZE; i++)
@@ -52,7 +52,7 @@ int init_sign_vars(){
 
 }
 
-void run_sign(int pid, size_t start, size_t end)
+void run_test(int pid, size_t start, size_t end)
 {
     uint8_t data[20] = {0x43, 0x68, 0x69, 0x6E, 0x65, 0x73, 0x65, 0x20, 0x49, 0x42, 0x53, 0x20, 0x73, 0x74, 0x61, 0x6E, 0x64, 0x61, 0x72, 0x64};
     int datalen = 20;
@@ -83,11 +83,11 @@ int main(int argc, char *argv[]) {
     }
 
 #if 1
-    init_sign_vars();
-    bench_multiprocesses("SM9_sign", MAX_SIZE, 1, run_sign);
-    bench_multiprocesses("SM9_sign", MAX_SIZE, 2, run_sign);
-    bench_multiprocesses("SM9_sign", MAX_SIZE, 4, run_sign);
-    bench_multiprocesses("SM9_sign", MAX_SIZE, 8, run_sign);
+    init_vars();
+    // bench_multiprocesses("SM9_sign", MAX_SIZE, 1, run_test);
+    // bench_multiprocesses("SM9_sign", MAX_SIZE, 2, run_test);
+    // bench_multiprocesses("SM9_sign", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM9_sign", MAX_SIZE, 64, run_test);
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif
