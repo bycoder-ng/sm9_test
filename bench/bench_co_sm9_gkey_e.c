@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 3000
+#define MAX_SIZE 50000
 
 
 uint8_t IDB[3] = {0x42, 0x6F, 0x62};
@@ -68,10 +68,12 @@ int main(int argc, char *argv[]) {
 
 #if 1
     init_vars();
-    // bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e", 3000, 1, run_test);
     // bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sm9_gkey_e,", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM9_co_enc_gkey", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e,", MAX_SIZE, 32, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 80, run_test);
+
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif

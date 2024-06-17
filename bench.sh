@@ -1,0 +1,16 @@
+./build/bin/bench_sm2
+./build/bin/bench_sm2_ver
+./build/bin/bench_sm2_enc
+./build/bin/bench_sm2_dec
+./build/bin/bench_co_sm2
+./build/bin/bench_co_sm2_dec
+./build/bin/bench_co_sm2_gkey_s
+./build/bin/bench_co_sm2_gkey_e
+./build/bin/bench_sm9
+./build/bin/bench_sm9_ver
+./build/bin/bench_sm9_enc
+./build/bin/bench_sm9_dec
+./build/bin/bench_co_sm9_gkey_s
+./build/bin/bench_co_sm9_gkey_e
+./build/bin/bench_co_sm9_dec
+./build/bin/bench_co_sm9

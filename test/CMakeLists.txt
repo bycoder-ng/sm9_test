@@ -1,5 +1,4 @@
 macro(ADD_MODULE MODULE)
-
     SET(CMAKE_C_FLAGS "-O2 -fopenmp")
     add_executable(test_${MODULE} test_${MODULE}.c)
     if (STLIB)

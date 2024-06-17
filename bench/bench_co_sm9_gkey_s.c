@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 3000
+#define MAX_SIZE 50000
 
 const char *id = "Alice";
 SM9_SIGN_KEY sign_key;
@@ -52,7 +52,7 @@ int init_vars(){
 }
 
 void run_test(int pid, size_t start, size_t end){
- 
+
      for(size_t i=start;i<end;i++){
             sm9_sign_user_key_init(&sign_key);
             sm9_cosign_user_key_init(&keyA, &keyB);
@@ -96,10 +96,12 @@ int main(int argc, char *argv[]) {
 
 #if 1
     init_vars();
-    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM9_co_sign_gkey", 3000, 1, run_test);
     // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 32, run_test);
     bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 80, run_test);
+
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif

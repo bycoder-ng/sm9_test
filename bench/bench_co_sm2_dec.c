@@ -10,8 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 3000
-
+#define MAX_SIZE 300000
 
 
 //参数定义为全局变量
@@ -51,11 +50,9 @@ static void init_vars(){
     ep_new(WS);
     ep_null(PA);
     ep_new(PA);
-    sm2_codec_key_generate_A1(kA, WA);
-    sm2_codec_key_generate_B1(c, WS, PA, eS, WA);
+    sm2_codec_key_generate_A1(kA, WA, NULL, NULL);
+    sm2_codec_key_generate_B1(c, WS, PA, eS, WA, NULL, NULL, NULL, NULL);
     sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
-
-  
 
     sm2_key_init(&sm2_key);
     ep_copy(sm2_key.public_key, PA);
@@ -86,13 +83,10 @@ void run_test(int pid, int start,int end){
     ep_new(C1);
     ep_null(CS1);
     ep_new(CS1);
-    for(int i=start;i<end;i++){
-        sm2_do_encrypt(&sm2_key, plaintext, sizeof(plaintext), &ciphertext);
-        
+    for(int i=start;i<end;i++){        
         sm2_do_codecrypt_A1(C1, &ciphertext);
         sm2_do_codecrypt_B1(CS1, eS, C1);
         sm2_do_codecrypt_A2(plainbuf, &plainlen, eA, CS1, C1, &ciphertext);
-        // printf("%s\n",plainbuf);
     }
     exit(pid+100);
 }
@@ -125,10 +119,13 @@ int main() {
     // run_dec(1,0,3);
     // demo_sm2_do_codecrypt();
     
-    // bench_multiprocesses("SM2_co_dec", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM2_co_dec", 10000, 1, run_test);
     // bench_multiprocesses("SM2_co_dec", MAX_SIZE, 2, run_test);
     // bench_multiprocesses("SM2_co_dec", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM2_co_dec", MAX_SIZE, 32, run_test);
     bench_multiprocesses("SM2_co_dec", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM2_co_dec", MAX_SIZE, 80, run_test);
+
     
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);

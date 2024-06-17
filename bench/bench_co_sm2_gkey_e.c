@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 5000
+#define MAX_SIZE 200000
 
 
 
@@ -110,12 +110,13 @@ int main() {
     // run_dec(1,0,3);
     // demo_sm2_do_codecrypt();
     
-    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM2_co_enc_gkey", 10000, 1, run_test);
     // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 2, run_test);
     // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 4, run_test);
     bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 32, run_test);
     bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 48, run_test);
     bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 80, run_test);
 
     
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);

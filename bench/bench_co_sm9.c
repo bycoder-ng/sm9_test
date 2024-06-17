@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 3000
+#define MAX_SIZE 10000
 
 const char *id = "Alice";
 SM9_SIGN_KEY sign_key;
@@ -65,9 +65,9 @@ void run_test(int pid, size_t start, size_t end){
      int datalen=20;
      for(size_t i=start;i<end;i++){
         sm9_cosign_A1(&keyA, g, r1, w1);
-    // B1：计算s_t和h并发送给A
+        // B1：计算s_t和h并发送给A
         sm9_cosign_B1(&keyB, g, data, datalen, w1, s_t, signature[i].h);
-    // A2：计算S，并输出（h，S）
+        // A2：计算S，并输出（h，S）
         sm9_cosign_A2(&keyA, r1, s_t, signature[i].h, signature[i].S);
      }
      exit(100+pid);
@@ -100,10 +100,12 @@ int main(int argc, char *argv[]) {
 
 #if 1
     init_vars();
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM9_co_sign", 3000, 1, run_test);
     // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM9_co_sign", MAX_SIZE, 32, run_test);
     bench_multiprocesses("SM9_co_sign", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM9_co_sign", MAX_SIZE, 80, run_test);
+
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif

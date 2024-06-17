@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 3000
+#define MAX_SIZE 30000
 
 SM9_ENC_KEY enc_key;
 uint8_t out[1000] = {0};
@@ -66,7 +66,7 @@ void run_test(int pid, size_t start, size_t end)
     }
     // 打印调试信息
     // printf("process-%d do %d jobs\n", pid, end-start);
-    format_bytes(stdout, 0, 0, "dectext", dec, declen);
+    // format_bytes(stdout, 0, 0, "dectext", dec, declen);
     exit(100+pid);
 }
 
@@ -92,10 +92,14 @@ int main(int argc, char *argv[]) {
 
 #if 1
     init_vars();
-    // bench_multiprocesses("SM9_dec", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM9_dec", 3000, 1, run_test);
     // bench_multiprocesses("SM9_dec", MAX_SIZE, 2, run_test);
     // bench_multiprocesses("SM9_dec", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM9_dec", MAX_SIZE, 32, run_test);
+
     bench_multiprocesses("SM9_dec", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM9_dec", MAX_SIZE, 80, run_test);
+
     // // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif

@@ -1,4 +1,5 @@
 macro(ADD_MODULE MODULE)
+    SET(CMAKE_C_FLAGS "-O2 -fopenmp")
     add_executable(bench_${MODULE} bench_${MODULE}.c)
     if (STLIB)
         target_link_libraries(bench_${MODULE} ${RELIC_S})

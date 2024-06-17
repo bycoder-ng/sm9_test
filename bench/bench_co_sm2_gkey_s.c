@@ -11,12 +11,11 @@
 #include "bench_multiprocess.h"
 
 // sm2签名和验签正确性测试
-#define MAX_SIZE 3000
+#define MAX_SIZE 500000
 
 uint8_t hash[32] = {
             0xbd,  0xff,  0xd7,  0xef,  0x85,  0x4a,  0xcc,  0x2a,  0xf8,  0x1b,  0xe6,  0x51,  0xc4,  0xec,  0xb0,  0x4e,
-            0x61,  0x13,  0x64,  0xec,  0x3,  0x34,  0xf8,  0x74,  0x6b,  0x45,  0xf6,  0xdf,  0x2a,  0x8d,  0xa2,  0xb3
-};
+            0x61,  0x13,  0x64,  0xec,  0x3,  0x34,  0xf8,  0x74,  0x6b,  0x45,  0xf6,  0xdf,  0x2a,  0x8d,  0xa2,  0xb3};
 bn_t r, s;
 bn_t hdA, hdS;
 ep_t WA, WS, PA;
@@ -24,7 +23,6 @@ ep_t QA;
 bn_t s1, kA;
 
 void init_vars(){
-    
     bn_null(r);
     bn_null(s);
 
@@ -46,14 +44,16 @@ void init_vars(){
     ep_new(PA);
     ep_null(QA);
     ep_new(QA);
-
+    cp_sm2_cosign_init_sec_key(hdS, WS);
+    cp_sm2_cosign_init_sec_key(hdA, WA);
 }
 
 void run_test(int pid, size_t start, size_t end)
 {
     for(int i=start;i<end;i++){
-        cp_sm2_cosign_init_sec_key(hdA, WA);
-        cp_sm2_cosign_init_sec_key(hdS, WS);
+        // 这两步通过预计算
+        // cp_sm2_cosign_init_sec_key(hdA, WA);
+        // cp_sm2_cosign_init_sec_key(hdS, WS);
         cp_sm2_cosign_gen_pub_key(PA, hdA, WS);
     }
     exit(pid+100);
@@ -86,10 +86,15 @@ int main() {
 
 #if 1
     init_vars();
-    // bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM2_co_sign_gkey", 10000, 1, run_test);
     // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_test);
     // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 8, run_test);
+    bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 32, run_test);
+    bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 48, run_test);
+    bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM2_co_sign_gkey", MAX_SIZE, 80, run_test);
+
+
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif

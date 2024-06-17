@@ -100,10 +100,14 @@ int main(int argc, char *argv[]) {
 #if 1
     init_sign_vars();
     
-    // bench_multiprocesses("SM9_verify", MAX_SIZE, 1, run_verify);
+    bench_multiprocesses("SM9_verify", 1000, 1, run_verify);
     // bench_multiprocesses("SM9_verify", MAX_SIZE, 2, run_verify);
     // bench_multiprocesses("SM9_verify", MAX_SIZE, 4, run_verify);
+    bench_multiprocesses("SM9_verify", MAX_SIZE, 32, run_verify);
+
     bench_multiprocesses("SM9_verify", MAX_SIZE, 64, run_verify);
+    bench_multiprocesses("SM9_verify", MAX_SIZE, 80, run_verify);
+
     
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);

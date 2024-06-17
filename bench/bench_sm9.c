@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 3000
+#define MAX_SIZE 50000
 
 SM9_SIGN_CTX ctx;
 SM9_SIGN_KEY sign_key;
@@ -84,10 +84,13 @@ int main(int argc, char *argv[]) {
 
 #if 1
     init_vars();
-    // bench_multiprocesses("SM9_sign", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM9_sign", 5000, 1, run_test);
     // bench_multiprocesses("SM9_sign", MAX_SIZE, 2, run_test);
     // bench_multiprocesses("SM9_sign", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM9_sign", MAX_SIZE, 32, run_test);
     bench_multiprocesses("SM9_sign", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM9_sign", MAX_SIZE, 80, run_test);
+
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif

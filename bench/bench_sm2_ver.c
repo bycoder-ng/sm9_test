@@ -11,7 +11,7 @@
 #include "bench_multiprocess.h"
 
 // sm2签名和验签正确性测试
-#define MAX_SIZE 3000
+#define MAX_SIZE 300000
 
 bn_t d, r, s;
 ec_t q;
@@ -84,10 +84,14 @@ int main() {
 
 #if 1
     init_vars();
-    // bench_multiprocesses("SM2_verify", MAX_SIZE, 1, run_test);
+    bench_multiprocesses("SM2_verify", 10000, 1, run_test);
     // bench_multiprocesses("SM2_verify", MAX_SIZE, 2, run_test);
     // bench_multiprocesses("SM2_verify", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM2_verify", MAX_SIZE, 32, run_test);
+
     bench_multiprocesses("SM2_verify", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM2_verify", MAX_SIZE, 80, run_test);
+
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif
