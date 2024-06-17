@@ -80,6 +80,9 @@ end:
     return 0;
 }
 
+bn_t kA_in, kS_in, dA_in;
+ep_t WA_in, WS_in, PA_in;
+
 static int demo_sm2_do_codecrypt(void)
 {
 	SM2_KEY sm2_key;
@@ -107,10 +110,44 @@ static int demo_sm2_do_codecrypt(void)
     ep_null(PA);
     ep_new(PA);
     
-    sm2_codec_key_generate_A1(kA, WA);
-    sm2_codec_key_generate_B1(c, WS, PA, eS, WA);
+    // 预计算参数
+    bn_null(kA_in);
+    bn_new(kA_in);
+    bn_null(kS_in);
+    bn_new(kS_in);
+    bn_null(dA_in);
+    bn_new(dA_in);
+    ep_null(WA_in);
+    ep_new(WA_in);
+    ep_null(WS_in);
+    ep_new(WS_in);
+    ep_null(PA_in);
+    ep_new(PA_in);
+
+    bn_t n;
+    bn_null(n);
+    bn_new(n);
+    ec_curve_get_ord(n);
+
+    bn_rand_mod(kA_in, n);
+    bn_rand_mod(kS_in, n);
+    bn_rand_mod(dA_in, n);
+    ec_mul_gen(WA_in, kA_in);
+    ec_mul_gen(WS_in, kS_in);
+    ec_mul_gen(PA_in, dA_in);
+
+    printf("%s: ka\n", __func__);
+    bn_print(kA_in);
+    printf("%s: wa\n", __func__);
+    ep_print(WA_in);
+    sm2_codec_key_generate_A1(kA, WA, kA_in, WA_in);
+    sm2_codec_key_generate_B1(c, WS, PA, eS, WA, kS_in, dA_in, WS_in, PA_in);
     sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
     
+    // sm2_codec_key_generate_A1(kA, WA, NULL, NULL);
+    // sm2_codec_key_generate_B1(c, WS, PA, eS, WA, NULL, NULL, NULL, NULL);
+    // sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
+
     sm2_key_init(&sm2_key);
     ep_copy(sm2_key.public_key, PA);
 	// if (sm2_key_generate(&sm2_key) != 1) {
@@ -129,6 +166,8 @@ static int demo_sm2_do_codecrypt(void)
         sm2_do_codecrypt_A1(C1, &ciphertext);
         sm2_do_codecrypt_B1(CS1, eS, C1);
         sm2_do_codecrypt_A2(plainbuf, &plainlen, eA, CS1, C1, &ciphertext);
+
+        
         // if (sm2_do_decrypt(&sm2_key, &ciphertext, plainbuf, &plainlen) == 1)
         // {
         //     printf("解密成功！\n");
@@ -149,6 +188,8 @@ static int demo_sm2_do_codecrypt(void)
 		error_print();
 		return -1;
 	}
+
+    
     printf("明文对比成功！\n");
 	printf("%s() ok\n", __FUNCTION__);
 	return 1;

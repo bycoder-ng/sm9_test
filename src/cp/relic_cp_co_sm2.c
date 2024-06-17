@@ -173,21 +173,42 @@ static int all_zero(const uint8_t *buf, size_t len)
 }
 
 // 生成kA和WA，并发送WA给服务器
-int sm2_codec_key_generate_A1(bn_t kA, ep_t WA)
+int sm2_codec_key_generate_A1(bn_t kA, ep_t WA, bn_t kA_in, ep_t WA_in)
 {
 	bn_t n;
     bn_null(n);
     bn_new(n);
 
     ec_curve_get_ord(n);
-    bn_rand_mod(kA, n);
-    ec_mul_gen(WA, kA);
+    kA_in ? bn_copy(kA, kA_in) : bn_rand_mod(kA, n);
+    // if (kA_in)
+    // {
+    //     printf("%s: using ka\n", __func__);
+    //     bn_copy(kA, kA_in);
+    // }else{
+    //     bn_rand_mod(kA, n);
+    // }
+
+    // if (WA_in)
+    // {
+    //     printf("%s: using wa\n", __func__);
+    //     ep_copy(WA, WA_in);
+    // }else{
+    //     ec_mul_gen(WA, kA);
+    // }
+    
+    // printf("%s: KA\n", __func__);
+    // bn_print(kA);
+    WA_in ? ep_copy(WA, WA_in) : ec_mul_gen(WA, kA);
+    // printf("%s: WA_in\n", __func__);
+    // ep_print(WA);
 	return 1;
 }
 
 // 服务器保存eS, 和公钥PA
 // 并发送c、WS、PA给用户A
-int sm2_codec_key_generate_B1(uint8_t c[32], ep_t WS, ep_t PA, bn_t eS, const ep_t WA)
+int sm2_codec_key_generate_B1(uint8_t c[32], ep_t WS, ep_t PA, bn_t eS, const ep_t WA,
+    const bn_t kS_in, const bn_t dA_in, const ep_t WS_in, const ep_t PA_in)
 {
     uint8_t eA_buf[32];
     uint8_t xy_buf[64];
@@ -208,12 +229,12 @@ int sm2_codec_key_generate_B1(uint8_t c[32], ep_t WS, ep_t PA, bn_t eS, const ep
     ec_curve_get_ord(n);
     
     // s1. 产生随机数kS，dA，eS
-    bn_rand_mod(kS, n);
-    bn_rand_mod(dA, n);
+    kS_in ? bn_copy(kS, kS_in) : bn_rand_mod(kS, n);
+    dA_in ? bn_copy(dA, dA_in) : bn_rand_mod(dA, n);
     bn_rand_mod(eS, n);
 
     // s2. 计算 WS = [kS]G
-    ec_mul_gen(WS, kS);
+    WS_in ? ep_copy(WS, WS_in) : ec_mul_gen(WS, kS);
 
     // s3. 计算eA=dA-eS
     bn_sub(eA, dA, eS);
@@ -229,7 +250,7 @@ int sm2_codec_key_generate_B1(uint8_t c[32], ep_t WS, ep_t PA, bn_t eS, const ep
     gmssl_memxor(c, kdf_buf, eA_buf, 32);
 
     // s6. PA = [dA]G
-    ec_mul_gen(PA, dA);
+    PA_in ? ep_copy(PA, PA_in) : ec_mul_gen(PA, dA);
 	return 1;
 }
 
