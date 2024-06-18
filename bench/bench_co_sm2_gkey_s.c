@@ -13,63 +13,67 @@
 // sm2签名和验签正确性测试
 #define MAX_SIZE 500000
 
-uint8_t hash[32] = {
-            0xbd,  0xff,  0xd7,  0xef,  0x85,  0x4a,  0xcc,  0x2a,  0xf8,  0x1b,  0xe6,  0x51,  0xc4,  0xec,  0xb0,  0x4e,
-            0x61,  0x13,  0x64,  0xec,  0x3,  0x34,  0xf8,  0x74,  0x6b,  0x45,  0xf6,  0xdf,  0x2a,  0x8d,  0xa2,  0xb3};
-bn_t r, s;
 bn_t hdA, hdS;
 ep_t WA, WS, PA;
-ep_t QA;
-bn_t s1, kA;
-
+bn_t hdA_in, hdS_in;
+ep_t WA_in, WS_in;
 void init_vars(){
-    bn_null(r);
-    bn_null(s);
-
-    bn_new(r);
-    bn_new(s);
     bn_null(hdA);
     bn_new(hdA);
     bn_null(hdA);
     bn_new(hdA);
-    bn_null(s1);
-    bn_new(s1);
-    bn_null(kA);
-    bn_new(kA);
     ep_null(WA);
     ep_new(WA);
     ep_null(WS);
     ep_new(WS);
     ep_null(PA);
     ep_new(PA);
-    ep_null(QA);
-    ep_new(QA);
-    cp_sm2_cosign_init_sec_key(hdS, WS);
-    cp_sm2_cosign_init_sec_key(hdA, WA);
+
+    // 预计算随机数和点乘运算
+    bn_t n;
+    bn_null(n);
+    bn_new(n);
+    bn_null(hdA_in);
+    bn_new(hdA_in);
+    bn_null(hdS_in);
+    bn_new(hdS_in);
+    ep_null(WA_in);
+    ep_new(WA_in);
+    ep_null(WS_in);
+    ep_new(WS_in);
+    
+    ep_curve_get_ord(n);
+
+    bn_rand_mod(hdA_in, n);
+    ep_mul_gen(WA_in, hdA_in);
+    bn_rand_mod(hdS_in, n);
+    ep_mul_gen(WS_in, hdS_in);
+
+    bn_free(n);
 }
 
 void run_test(int pid, size_t start, size_t end)
 {
     for(int i=start;i<end;i++){
-        // 这两步通过预计算
-        // cp_sm2_cosign_init_sec_key(hdA, WA);
-        // cp_sm2_cosign_init_sec_key(hdS, WS);
+        cp_sm2_cosign_init_sec_key(hdS, WS, hdS_in, WS_in);
+        cp_sm2_cosign_init_sec_key(hdA, WA, hdA_in, WA_in);
+        // cp_sm2_cosign_init_sec_key(hdS, WS, NULL, NULL);
+        // cp_sm2_cosign_init_sec_key(hdA, WA, NULL, NULL);
         cp_sm2_cosign_gen_pub_key(PA, hdA, WS);
     }
     exit(pid+100);
 }
 
 void free_vars(){
-    bn_free(r);
-    bn_free(s);
     bn_free(hdA);
     bn_free(hdS);
-    bn_free(s1);
-    bn_free(kA);
     ep_free(WA);
     ep_free(WS);
     ep_free(PA);
-    ep_free(QA);
+    bn_free(hdA_in);
+    bn_free(hdS_in);
+    ep_free(WA_in);
+    ep_free(WS_in);
 }
 
 

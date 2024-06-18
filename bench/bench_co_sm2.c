@@ -44,8 +44,8 @@ void init_vars(){
     ep_new(PA);
     ep_null(QA);
     ep_new(QA);
-    cp_sm2_cosign_init_sec_key(hdA, WA);
-    cp_sm2_cosign_init_sec_key(hdS, WS);
+    cp_sm2_cosign_init_sec_key(hdA, WA, NULL, NULL);
+    cp_sm2_cosign_init_sec_key(hdS, WS, NULL, NULL);
     cp_sm2_cosign_gen_pub_key(PA, hdA, WS);
 }
 

@@ -23,8 +23,8 @@ static int demo_sm2_cosign(void) {
     bn_t s1, kA;
     bn_null(hdA);
     bn_new(hdA);
-    bn_null(hdA);
-    bn_new(hdA);
+    bn_null(hdS);
+    bn_new(hdS);
     bn_null(s1);
     bn_new(s1);
     bn_null(kA);
@@ -38,9 +38,45 @@ static int demo_sm2_cosign(void) {
     ep_null(QA);
     ep_new(QA);
 
+#if 0
     // 生成公私钥
-    cp_sm2_cosign_init_sec_key(hdA, WA);
-    cp_sm2_cosign_init_sec_key(hdS, WS);
+    cp_sm2_cosign_init_sec_key(hdA, WA, NULL, NULL);
+    cp_sm2_cosign_init_sec_key(hdS, WS, NULL, NULL);
+#endif
+#if 1
+    // 预计算生成公私钥
+    bn_t n;
+    bn_t hdA_in, hdS_in;
+    ep_t WA_in, WS_in;
+    bn_null(n);
+    bn_new(n);
+    bn_null(hdA_in);
+    bn_new(hdA_in);
+    bn_null(hdS_in);
+    bn_new(hdS_in);
+    ep_null(WA_in);
+    ep_new(WA_in);
+    ep_null(WS_in);
+    ep_new(WS_in);
+    
+    ep_curve_get_ord(n);
+
+    bn_rand_mod(hdA_in, n);
+    ep_mul_gen(WA_in, hdA_in);
+    bn_rand_mod(hdS_in, n);
+    ep_mul_gen(WS_in, hdS_in);
+    
+    cp_sm2_cosign_init_sec_key(hdA, WA, hdA_in, WA_in);
+    cp_sm2_cosign_init_sec_key(hdS, WS, hdS_in, WS_in);
+
+    bn_free(n);
+    bn_free(hdA_in);
+    bn_free(hdS_in);
+    ep_free(WA_in);
+    ep_free(WS_in);
+#endif
+    
+
     cp_sm2_cosign_gen_pub_key(PA, hdA, WS);
 
     // hash==1：将哈希值作为输入
@@ -70,7 +106,7 @@ end:
     bn_free(r);
     bn_free(s);
     bn_free(hdA);
-    bn_free(hdA);
+    bn_free(hdS);
     bn_free(s1);
     bn_free(kA);
     ep_free(WA);
@@ -206,8 +242,8 @@ int main() {
     // 为参数设置具体的值
     ep_param_set(SM2_P256);
 
-    // demo_sm2_cosign();
-    demo_sm2_do_codecrypt();
+    demo_sm2_cosign();
+    // demo_sm2_do_codecrypt();
     core_clean();
     return 0;
 }

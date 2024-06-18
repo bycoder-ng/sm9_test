@@ -3,14 +3,14 @@
 #include "gmssl/sm2.h"
 
 // 生成hd和W=[hd]G
-int cp_sm2_cosign_init_sec_key(bn_t hd, ep_t W){
+int cp_sm2_cosign_init_sec_key(bn_t hd, ep_t W, const bn_t hd_in, const ep_t W_in){
     bn_t n;
     bn_null(n);
     bn_new(n);
     ep_curve_get_ord(n);
 
-    bn_rand_mod(hd, n);
-    ep_mul_gen(W, hd); 
+    hd_in ? bn_copy(hd, hd_in) : bn_rand_mod(hd, n);
+    W_in ? ep_copy(W, W_in) : ep_mul_gen(W, hd); 
     bn_free(n);
 }
 
