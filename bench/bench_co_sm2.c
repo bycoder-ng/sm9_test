@@ -88,10 +88,10 @@ int main() {
     bench_multiprocesses("SM2_co_sign", 10000, 1, run_test);
     // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
     // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 4, run_test);
+    bench_multiprocesses("SM2_co_sign", MAX_SIZE, 16, run_test);
     bench_multiprocesses("SM2_co_sign", MAX_SIZE, 32, run_test);
-    bench_multiprocesses("SM2_co_sign", MAX_SIZE, 48, run_test);
     bench_multiprocesses("SM2_co_sign", MAX_SIZE, 64, run_test);
-    bench_multiprocesses("SM2_co_sign", MAX_SIZE, 80, run_test);
+    // bench_multiprocesses("SM2_co_sign", MAX_SIZE, 80, run_test);
 
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);

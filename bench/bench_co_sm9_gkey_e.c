@@ -70,9 +70,9 @@ int main(int argc, char *argv[]) {
     init_vars();
     bench_multiprocesses("SM9_co_sm9_gkey_e", 3000, 1, run_test);
     // bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 2, run_test);
-    bench_multiprocesses("SM9_co_sm9_gkey_e,", MAX_SIZE, 32, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e,", MAX_SIZE, 16, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 32, run_test);
     bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 64, run_test);
-    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 80, run_test);
 
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
