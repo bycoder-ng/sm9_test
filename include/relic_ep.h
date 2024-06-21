@@ -76,6 +76,7 @@ enum {
     /** Curve Tweedledum given by Daira Hopwoord at https://github.com/daira/tweedle */
     TWEEDLEDUM,
     SM2_P256,
+    SM2_P256_TEST,
     /** NIST P-256 prime curve. */
     NIST_P256,
     /** Brainpool P256r1 curve. */

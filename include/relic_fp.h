@@ -87,6 +87,7 @@ enum {
     /** Curve25519 255-bit prime modulus. */
     PRIME_25519,
     SM2_256,
+    SM2_256_TEST,
     /** NIST 256-bit fast reduction polynomial. */
     NIST_256,
     /** Brainpool random 256-bit prime. */

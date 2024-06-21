@@ -67,7 +67,6 @@ static int demo_sm2_do_encrypt(void)
     ep_null(sm2_key.public_key);
     ep_new(sm2_key.public_key);
 
-    
 	uint8_t plaintext[] = "Hello World!";
 	SM2_CIPHERTEXT ciphertext;
 
@@ -186,6 +185,19 @@ int main() {
     // 为参数设置具体的值
     ep_param_set(SM2_P256);
 
+#if 1
+    // 打印参数
+    bn_t n;
+    bn_null(n);
+    bn_new(n);
+
+    ec_curve_get_ord(n);
+    
+    printf("%s: n\n", __func__);
+    bn_print(n);
+    
+    bn_free(n);
+#endif
     sm2_sign();
     demo_sm2_do_encrypt();
     demo_sm2_encrypt();
