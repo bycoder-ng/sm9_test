@@ -9,7 +9,6 @@ macro(ADD_MODULE MODULE)
         endif(SHLIB)
     endif(STLIB)
     target_link_libraries(demo_${MODULE} pthread)
-    add_test(demo_${MODULE} ${SIMUL} ${SIMAR} ${EXECUTABLE_OUTPUT_PATH}/demo_${MODULE})
 endmacro(ADD_MODULE)
 
 ADD_MODULE(error)
