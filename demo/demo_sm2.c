@@ -62,6 +62,12 @@ static int sm2_sign(void) {
 static int demo_sm2_do_encrypt(void)
 {
 	SM2_KEY sm2_key;
+    bn_null(sm2_key.private_key);
+    bn_new(sm2_key.private_key);
+    ep_null(sm2_key.public_key);
+    ep_new(sm2_key.public_key);
+
+    
 	uint8_t plaintext[] = "Hello World!";
 	SM2_CIPHERTEXT ciphertext;
 
@@ -73,22 +79,35 @@ static int demo_sm2_do_encrypt(void)
 		error_print();
 		return -1;
 	}
-
-	if (sm2_do_encrypt(&sm2_key, plaintext, sizeof(plaintext), &ciphertext) == 1){
-        printf("加密成功！\n");
-        if (sm2_do_decrypt(&sm2_key, &ciphertext, plainbuf, &plainlen) == 1)
-        {
-            printf("解密成功！\n");
-        }else{
-            printf("解密失败！\n");
-            error_print();
-		    return -1;
-        }
+    format_bytes(stderr, 0, 4, "plaintext", plaintext, sizeof(plaintext));
+    sm2_do_encrypt(&sm2_key, plaintext, sizeof(plaintext), &ciphertext);
+    if (sm2_do_decrypt(&sm2_key, &ciphertext, plainbuf, &plainlen) == 1)
+    {
+        format_bytes(stderr, 0, 4, "decrypted text", plainbuf, plainlen);
+        printf("解密成功！\n");
     }else{
-        printf("加密失败！\n");
+        format_bytes(stderr, 0, 4, "decrypted text", plainbuf, plainlen);
+        printf("解密失败！\n");
         error_print();
-		return -1;
+        return -1;
     }
+	// if ( == 1){
+    //     printf("加密成功！\n");
+    //     if (sm2_do_decrypt(&sm2_key, &ciphertext, plainbuf, &plainlen) == 1)
+    //     {
+	// 	    format_bytes(stderr, 0, 4, "decrypted text", plainbuf, &plainlen);
+    //         printf("解密成功！\n");
+    //     }else{
+	// 	    format_bytes(stderr, 0, 4, "decrypted text", plainbuf, &plainlen);
+    //         printf("解密失败！\n");
+    //         error_print();
+	// 	    return -1;
+    //     }
+    // }else{
+    //     printf("加密失败！\n");
+    //     error_print();
+	// 	return -1;
+    // }
     
 	if (plainlen != sizeof(plaintext)
 		|| memcmp(plainbuf, plaintext, sizeof(plaintext)) != 0) {
@@ -97,6 +116,8 @@ static int demo_sm2_do_encrypt(void)
 	}
     printf("明文对比成功！\n");
 	printf("%s() ok\n", __FUNCTION__);
+    bn_free(sm2_key.private_key);
+    ep_free(sm2_key.public_key);
 	return 1;
 }
 
@@ -127,19 +148,22 @@ static int demo_sm2_encrypt(void)
 
 	for (i = 0; i < sizeof(lens)/sizeof(lens[0]); i++) {
 		format_print(stderr, 0, 0, "test %d\n", i + 1);
-		format_bytes(stderr, 0, 4, "plaintext", msg, lens[i]);
+		format_bytes(stderr, 0, 4, "msg", msg, lens[i]);
+
 		if (sm2_encrypt(&sm2_key, msg, lens[i], cbuf, &clen) != 1) {
 			error_print();
 			return -1;
 		}
-		format_bytes(stderr, 0, 4, "ciphertext", cbuf, clen);
-		sm2_ciphertext_print(stderr, 0, 4, "Ciphertext", cbuf, clen);
-		format_print(stderr, 0, 0, "\n");
+		// format_bytes(stderr, 0, 4, "ciphertext", cbuf, clen);
+		// sm2_ciphertext_print(stderr, 0, 4, "Ciphertext", cbuf, clen);
+		// format_print(stderr, 0, 0, "\n");
 
 		if (sm2_decrypt(&sm2_key, cbuf, clen, mbuf, &mlen) != 1) {
 			error_print();
 			return -1;
 		}
+		format_bytes(stderr, 0, 4, "decrypted text", mbuf, mlen);
+
 		if (mlen != lens[i]
 			|| memcmp(mbuf, msg, lens[i]) != 0) {
 			error_print();

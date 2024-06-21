@@ -9,6 +9,8 @@ void sm2_jacobian_point_from_bytes(ep_t P, const uint8_t in[64])
     ep_norm(P, P);
     fp_read_bin(P->x, in, 32);
     fp_read_bin(P->y, in + 32, 32);
+    fp_set_dig(P->z, 1);
+
 	// sm2_bn_from_bytes(P->x, in);
 	// sm2_bn_from_bytes(P->Y, in + 32);
 	// sm2_bn_set_word(P->Z, 1);
@@ -169,11 +171,13 @@ retry:
 	do {
 		bn_rand_mod(k, n);
 	} while (bn_is_zero(k));	//sm2_bn_print(stderr, 0, 4, "k", k);
+
 	// output C1 = k * G = (x1, y1)
 	// sm2_jacobian_point_mul_generator(C1, k);
 	// sm2_jacobian_point_to_bytes(C1, (uint8_t *)&out->point);
     ep_mul_gen(C1, k);
     sm2_jacobian_point_to_bytes(C1, (uint8_t *)&out->point);
+
     // ep_write_bin((uint8_t *)&out->point, 64, C1, 0);
     
 	// k * P = (x2, y2)
@@ -310,11 +314,13 @@ int sm2_do_decrypt(const SM2_KEY *key, const SM2_CIPHERTEXT *in, uint8_t *out, s
 	// 	return -1;
 	// }
     // ep_read_bin(C1, (uint8_t *)&in->point, 64);
+	
     sm2_jacobian_point_from_bytes(C1, (uint8_t *)&in->point);
     if (!ep_on_curve(C1)) {
     	error_print();
     	return -1;
     }
+
 	// check if S = h * C1 is point at infinity
 	// this will not happen, as SM2_POINT can not present point at infinity
 
