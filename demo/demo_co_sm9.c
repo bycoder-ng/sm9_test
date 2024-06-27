@@ -36,7 +36,10 @@ int demo_sm9_enc_and_codec() {
 	enc_master_key_init(&msk);
     sm9_codec_user_key_init(&keya, &keyb);
 
+    printf("协同sm9加密密钥生成\n");
+    printf("step1:\n");
 	if (sm9_enc_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &enc_key) < 0) goto err; ++j;
+    printf("step2:\n");
     if (sm9_codec_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &keya, &keyb) < 0) goto err; ++j;
 
 	format_bytes(stdout, 0, 0, "plaintext", data, 20);
@@ -59,10 +62,15 @@ int demo_sm9_enc_and_codec() {
 	printf("%s() ok\n", __FUNCTION__);
 
     // 协同解密
+    printf("协同sm9解密\n");
+    printf("step1:用户A密文中提取C1，计算W1,发送下一通信者B\n");
     if (sm9_do_codec_A1(&keya, C1, w1) != 1) {
 		error_print();
 		return -1;
 	}
+    printf("W1:\n");
+    fp12_print(w1);
+    printf("step2:用户B接收C1,w1进行解密\n");
     if (sm9_do_codec_B1(&keyb, (char *)IDB, sizeof(IDB), C1, c2, sizeof(data), c3, w1, dec) != 1) {
 		error_print();
 		return -1;
@@ -139,10 +147,13 @@ int demo_sm9_cosign_and_ver(){
     sm9_sign_master_key_init(&sign_master);
     // 根据ks生成用户的签名密钥
     
+    printf("协同sm9签名密钥生成\n");
     // keyA，keyB用来协同签名
+    printf("step1:\n");
     sm9_cosign_master_key_extract_key(&sign_master, (char *)id, idlen, &keyA, &keyB);
 
     // sign_key中的Ppub用来验签
+    printf("step2:\n");
     sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
 
     // 预计算g
@@ -155,13 +166,20 @@ int demo_sm9_cosign_and_ver(){
     g1_get_gen(SM9_P1);
     sm9_pairing(g, sign_master.Ppubs, SM9_P1);
     // 协同签名
+    printf("协同sm9签名\n");
     // A1：计算r1,w1，并发送w1给B
+    printf("step1:用户A计算w1,发送用户B\n");
     sm9_cosign_A1(&keyA, g, r1, w1);
+    printf("w1:\n");
+    fp12_print(w1);
     // B1：计算s_t和h并发送给A
+    printf("step2:用户B计算计算s',h,发送用户A\n");
     sm9_cosign_B1(&keyB, g, data, datalen, w1, s_t, signature.h);
+    printf("s':\n");
+    bn_print(s_t);
     // A2：计算S，并输出（h，S）
+    printf("step3:用户A计算签名第二部分S，输出(h,S)\n");
     sm9_cosign_A2(&keyA, r1, s_t, signature.h, signature.S);
-    
     siglen = 0;  // 这条命令不能省略，否则会导致错误
     int ret = sm9_signature_to_der(&signature, &sig_p, &siglen);
     format_bytes(stdout, 0, 0, "signature", sig, siglen);
@@ -197,7 +215,7 @@ int main(int argc, char *argv[]) {
     ep_param_set(SM9_P256);
     ep2_curve_set_twist(RLC_EP_MTYPE);
 
-    // demo_sm9_cosign_and_ver();
+    demo_sm9_cosign_and_ver();
     demo_sm9_enc_and_codec();
 
     core_clean();

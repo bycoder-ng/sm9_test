@@ -249,3 +249,4 @@ if (STLIB)
     link_libs(${RELIC_S})
     install(TARGETS ${RELIC_S} ARCHIVE DESTINATION lib)
 endif(STLIB)
+

@@ -65,10 +65,15 @@ static int demo_sm2_cosign(void) {
     ep_mul_gen(WA_in, hdA_in);
     bn_rand_mod(hdS_in, n);
     ep_mul_gen(WS_in, hdS_in);
-    
+    printf("协同sm2签名密钥生成:\n");
+    printf("step1:用户生成WA,发送(IDA,wA)给服务器\n");
     cp_sm2_cosign_init_sec_key(hdA, WA, hdA_in, WA_in);
+    printf("WA:\n");
+    ep_print(WA);
+    printf("step2:服务器计算Ws,PA,发送WS给用户\n");
     cp_sm2_cosign_init_sec_key(hdS, WS, hdS_in, WS_in);
-
+    printf("WS:\n");
+    ep_print(WS);
     bn_free(n);
     bn_free(hdA_in);
     bn_free(hdS_in);
@@ -76,14 +81,28 @@ static int demo_sm2_cosign(void) {
     ep_free(WS_in);
 #endif
     
-
+    printf("step3:用户计算PA，输出SignCertA\n");
     cp_sm2_cosign_gen_pub_key(PA, hdA, WS);
+    printf("PA:\n");
+    ep_print(PA);
 
     // hash==1：将哈希值作为输入
+    printf("两方sm2协同签名\n");
+    printf("step1:用户计算QA，发送QA给服务器\n");
     cp_sm2_cosign_A1(QA, kA, PA);
+    printf("QA:\n");
+    ep_print(QA);
+    printf("step2:服务器计算r,s1,发送(r,s1)给用户\n");
     cp_sm2_cosign_B1(r, s1, hash, sizeof(hash), 1, hdS, WS, QA);
+    printf("s1:\n");
+    bn_print(s1);
+    printf("step3:用户计算s,输出签名(r,s)\n");
     cp_sm2_cosign_A2(s, r, hdA, kA, s1);
-
+    printf("signature:\n");
+    printf("s:");
+    bn_print(s);
+    printf("r:");
+    bn_print(r);
     if(cp_sm2_ver(r, s, hash, sizeof(hash), 1, PA) == 1){
         printf("verify success!\n");
     }else{
@@ -95,7 +114,7 @@ static int demo_sm2_cosign(void) {
     cp_sm2_cosign_A1(QA, kA, PA);
     cp_sm2_cosign_B1(r, s1, m, sizeof(m), 0, hdS, WS, QA);
     cp_sm2_cosign_A2(s, r, hdA, kA, s1);
-
+    
     if(cp_sm2_ver(r, s, m, sizeof(m), 1, PA) == 0){
         printf("verify success!\n");
     }else{
@@ -172,14 +191,24 @@ static int demo_sm2_do_codecrypt(void)
     ec_mul_gen(WS_in, kS_in);
     ec_mul_gen(PA_in, dA_in);
 
-    printf("%s: ka\n", __func__);
-    bn_print(kA_in);
-    printf("%s: wa\n", __func__);
-    ep_print(WA_in);
+    // printf("%s: ka\n", __func__);
+    // bn_print(kA_in);
+    // printf("%s: wa\n", __func__);
+    // ep_print(WA_in);
+    printf("协同sm2解密密钥生成:\n");
+    printf("step1:用户生成WA，发送(IDA,WA)给服务器");
     sm2_codec_key_generate_A1(kA, WA, kA_in, WA_in);
+    printf("WA\n");
+    ep_print(WA);
+    printf("step2:服务器生成c、WS、公钥PA,发送c、WS、PA至用户\n");
     sm2_codec_key_generate_B1(c, WS, PA, eS, WA, kS_in, dA_in, WS_in, PA_in);
+    printf("PA:\n");
+    ep_print(PA);
+    printf("step3:用户计算eA，得到解密证书DecCertA\n");
     sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
-    
+    printf("eA:");
+    bn_print(eA);
+    format_bytes(stdout, 0, 0, "plaintext", plaintext, 13);
     // sm2_codec_key_generate_A1(kA, WA, NULL, NULL);
     // sm2_codec_key_generate_B1(c, WS, PA, eS, WA, NULL, NULL, NULL, NULL);
     // sm2_codec_key_generate_A2(eA, PA, kA, c, WS);
@@ -199,10 +228,18 @@ static int demo_sm2_do_codecrypt(void)
         ep_new(C1);
         ep_null(CS1);
         ep_new(CS1);
+        printf("协同sm2解密\n");
+        printf("step1:用户发送(C1,IDA)给服务器\n");
         sm2_do_codecrypt_A1(C1, &ciphertext);
+        printf("C1:\n");
+        ep_print(C1);
+        printf("step2:服务器计算CS1,发送CS1至用户\n");
         sm2_do_codecrypt_B1(CS1, eS, C1);
+        printf("CS1\n");
+        ep_print(CS1);
+        printf("step3:用户进行解密，对比hash\n");
         sm2_do_codecrypt_A2(plainbuf, &plainlen, eA, CS1, C1, &ciphertext);
-
+        format_bytes(stdout, 0, 0, "ciphertext",ciphertext.ciphertext,ciphertext.ciphertext_size);
         
         // if (sm2_do_decrypt(&sm2_key, &ciphertext, plainbuf, &plainlen) == 1)
         // {
@@ -227,6 +264,7 @@ static int demo_sm2_do_codecrypt(void)
 
     
     printf("明文对比成功！\n");
+    format_bytes(stdout, 0, 0, "decryption", plainbuf, plainlen);
 	printf("%s() ok\n", __FUNCTION__);
 	return 1;
 }
@@ -241,9 +279,10 @@ int main() {
 
     // 为参数设置具体的值
     ep_param_set(SM2_P256);
-
+    printf("sm2_co_sign:\n");
     demo_sm2_cosign();
-    // demo_sm2_do_codecrypt();
+    printf("sm2_co_enc:\n");
+    demo_sm2_do_codecrypt();
     core_clean();
     return 0;
 }

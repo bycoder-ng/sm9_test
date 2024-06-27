@@ -29,6 +29,8 @@ ADD_MODULE(sm9_sign)
 ADD_MODULE(sm9_enc)
 ADD_MODULE(sm9_co_sign)
 ADD_MODULE(sm9_co_enc)
+ADD_MODULE(ecs_sm2_sign)
+ADD_MODULE(ecs_sm2_enc)
 # ADD_MODULE(wb_mask_ecdsa_multiprocesses)
 
 # ADD_MODULE(final_fast_hex)

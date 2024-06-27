@@ -23,7 +23,6 @@ ADD_MODULE(sm9)
 ADD_MODULE(masking_sm9)
 ADD_MODULE(double_masking_sm9)
 ADD_MODULE(co_sm9)
-
 # ADD_MODULE(ecs_sm2)
 # ADD_MODULE(ecs_sm2_multithreads)
 # ADD_MODULE(paillier_wbsm2)
