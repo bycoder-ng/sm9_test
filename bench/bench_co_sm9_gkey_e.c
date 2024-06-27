@@ -29,7 +29,10 @@ int init_vars() {
 	ep_new(enc_key.Ppube);
 	ep2_null(enc_key.de);
 	ep2_new(enc_key.de);
-  
+    enc_master_key_init(&msk);
+    sm9_codec_user_key_init(&keya, &keyb);
+
+	if (sm9_enc_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &enc_key) < 0) error_print();
     return 1;
 
 
@@ -37,10 +40,7 @@ int init_vars() {
 
 void run_test(int pid ,int start, int end){     
      for(size_t i=start;i<end;i++){
-        enc_master_key_init(&msk);
-        sm9_codec_user_key_init(&keya, &keyb);
-
-	    if (sm9_enc_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &enc_key) < 0) error_print();
+        
         if (sm9_codec_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &keya, &keyb) < 0) error_print();
     }
      exit(100+pid);
