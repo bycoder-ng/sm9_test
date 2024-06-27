@@ -118,15 +118,16 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    if (pc_param_set_any() != RLC_OK) {
-        RLC_THROW(ERR_NO_CURVE);
-        core_clean();
-        return 0;
-    }
-
+    // if (pc_param_set_any() != RLC_OK) {
+    //     RLC_THROW(ERR_NO_CURVE);
+    //     core_clean();
+    //     return 0;
+    // }
+    ep_param_set(SM9_P256);
+    ep2_curve_set_twist(RLC_EP_MTYPE);
 #if 1
     init_vars();
-    printf("用户A计算w1,发送用户B\n");
+    printf("step1:用户A计算w1,发送用户B\n");
     bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE, 1, run_sign_step1);
     // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
     bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE, 16, run_sign_step1);
@@ -137,7 +138,7 @@ int main(int argc, char *argv[]) {
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif
 #if 1
-    printf("用户B计算计算s',h,发送用户A\n");
+    printf("step2:用户B计算计算s',h,发送用户A\n");
     bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE, 1, run_sign_step2);
     // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
     bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE, 16, run_sign_step2);
@@ -148,7 +149,7 @@ int main(int argc, char *argv[]) {
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif
 #if 1
-    printf("用户A计算签名第二部分S，输出(h,S)\n");
+    printf("step3:用户A计算签名第二部分S，输出(h,S)\n");
     bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE, 1, run_sign_step3);
     // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
     bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE, 16, run_sign_step3);

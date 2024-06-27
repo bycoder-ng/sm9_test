@@ -79,7 +79,7 @@ int main() {
         core_clean();
         return 1;
     }
-
+   
     // 为参数设置具体的值
     ep_param_set(SM2_P256);
 

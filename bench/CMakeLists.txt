@@ -29,7 +29,9 @@ ADD_MODULE(co_sm2_sign_in_steps)
 ADD_MODULE(co_sm2_dec)
 ADD_MODULE(co_sm2_dec_in_steps)
 ADD_MODULE(co_sm2_gkey_s)
+ADD_MODULE(co_sm2_gkey_s_in_steps)
 ADD_MODULE(co_sm2_gkey_e)
+ADD_MODULE(co_sm2_gkey_e_in_steps)
 
 
 ADD_MODULE(sm9)

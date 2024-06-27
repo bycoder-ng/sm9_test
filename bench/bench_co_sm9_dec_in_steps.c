@@ -87,15 +87,17 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    if (pc_param_set_any() != RLC_OK) {
-        RLC_THROW(ERR_NO_CURVE);
-        core_clean();
-        return 0;
-    }
+    // if (pc_param_set_any() != RLC_OK) {
+    //     RLC_THROW(ERR_NO_CURVE);
+    //     core_clean();
+    //     return 0;
+    // }
+    ep_param_set(SM9_P256);
+    ep2_curve_set_twist(RLC_EP_MTYPE);
 
 #if 1
     init_vars();
-    printf("用户A密文中提取C1,计算W1发送下一通信方\n");
+    printf("step1:用户A密文中提取C1,计算W1发送下一通信方\n");
     bench_multiprocesses("SM9_co_dec_A1", MAX_SIZE, 1, run_dec_step1);
     // bench_multiprocesses("SM9_co_dec", MAX_SIZE, 2, run_test);
     bench_multiprocesses("SM9_co_dec_A1", MAX_SIZE, 16, run_dec_step1);
@@ -108,7 +110,7 @@ int main(int argc, char *argv[]) {
 #endif
 
 #if 1
-    printf("用户B接收C1,w1进行解密\n");
+    printf("step2:用户B接收C1,w1进行解密\n");
     bench_multiprocesses("SM9_co_dec_B1", MAX_SIZE, 1, run_dec_step2);
     // bench_multiprocesses("SM9_co_dec", MAX_SIZE, 2, run_test);
     bench_multiprocesses("SM9_co_dec_B1", MAX_SIZE, 16, run_dec_step2);

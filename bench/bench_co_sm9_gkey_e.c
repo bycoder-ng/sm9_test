@@ -60,14 +60,16 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    if (pc_param_set_any() != RLC_OK) {
-        RLC_THROW(ERR_NO_CURVE);
-        core_clean();
-        return 0;
-    }
-
+    // if (pc_param_set_any() != RLC_OK) {
+    //     RLC_THROW(ERR_NO_CURVE);
+    //     core_clean();
+    //     return 0;
+    // }
+    ep_param_set(SM9_P256);
+    ep2_curve_set_twist(RLC_EP_MTYPE);
 #if 1
     init_vars();
+    printf("KGC使用主密钥生成协同密钥\n");
     bench_multiprocesses("SM9_co_sm9_gkey_e", 3000, 1, run_test);
     // bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 2, run_test);
     bench_multiprocesses("SM9_co_sm9_gkey_e,", MAX_SIZE, 16, run_test);

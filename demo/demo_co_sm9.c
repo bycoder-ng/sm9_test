@@ -37,9 +37,9 @@ int demo_sm9_enc_and_codec() {
     sm9_codec_user_key_init(&keya, &keyb);
 
     printf("协同sm9加密密钥生成\n");
-    printf("step1:\n");
+    printf("step1:生成主密钥\n");
 	if (sm9_enc_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &enc_key) < 0) goto err; ++j;
-    printf("step2:\n");
+    printf("step2:KGC使用主密钥生成协同密钥\n");
     if (sm9_codec_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &keya, &keyb) < 0) goto err; ++j;
 
 	format_bytes(stdout, 0, 0, "plaintext", data, 20);
@@ -149,11 +149,11 @@ int demo_sm9_cosign_and_ver(){
     
     printf("协同sm9签名密钥生成\n");
     // keyA，keyB用来协同签名
-    printf("step1:\n");
+    printf("step1:生成主密钥\n");
     sm9_cosign_master_key_extract_key(&sign_master, (char *)id, idlen, &keyA, &keyB);
 
     // sign_key中的Ppub用来验签
-    printf("step2:\n");
+    printf("step2:KGC使用主密钥生成协同密钥\n");
     sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
 
     // 预计算g

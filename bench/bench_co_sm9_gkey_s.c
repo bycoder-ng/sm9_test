@@ -48,22 +48,22 @@ int init_vars(){
     ep_null(SM9_P1);
 	ep_new(SM9_P1);
     g1_get_gen(SM9_P1);
-    
+    sm9_sign_user_key_init(&sign_key);
+    sm9_cosign_user_key_init(&keyA, &keyB);
+    sm9_sign_master_key_init(&sign_master);
 }
 
 void run_test(int pid, size_t start, size_t end){
 
      for(size_t i=start;i<end;i++){
-            sm9_sign_user_key_init(&sign_key);
-            sm9_cosign_user_key_init(&keyA, &keyB);
-            sm9_sign_master_key_init(&sign_master);
+            
             // 根据ks生成用户的签名密钥
             // keyA，keyB用来协同签名
             sm9_cosign_master_key_extract_key(&sign_master, (char *)id, idlen, &keyA, &keyB);
             // sign_key中的Ppub用来验签
-            sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
+            // sm9_sign_master_key_extract_key(&sign_master, (char *)id, idlen, &sign_key);
     
-            sm9_pairing(g, sign_master.Ppubs, SM9_P1);
+            // sm9_pairing(g, sign_master.Ppubs, SM9_P1);
      }
      exit(100+pid);
 }
@@ -88,14 +88,16 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    if (pc_param_set_any() != RLC_OK) {
-        RLC_THROW(ERR_NO_CURVE);
-        core_clean();
-        return 0;
-    }
-
+    // if (pc_param_set_any() != RLC_OK) {
+    //     RLC_THROW(ERR_NO_CURVE);
+    //     core_clean();
+    //     return 0;
+    // }
+    ep_param_set(SM9_P256);
+    ep2_curve_set_twist(RLC_EP_MTYPE);
 #if 1
     init_vars();
+    printf("KGC使用主密钥生成协同密钥\n");
     bench_multiprocesses("SM9_co_sign_gkey", 3000, 1, run_test);
     // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_test);
     bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 16, run_test);
