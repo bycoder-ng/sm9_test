@@ -87,6 +87,10 @@ void fp2_neg(fp2_t c, fp2_t a) {
 	fp_neg(c[1], a[1]);
 }
 
+void fp2_hlvm(fp2_t c,fp2_t a){
+	fp_hlv(c[0],a[0]);
+	fp_hlv(c[1],a[1]);
+}
 //#if FPX_CBC == BASIC || !defined(STRIP)
 
 //void fp3_add_basic(fp3_t c, fp3_t a, fp3_t b) {

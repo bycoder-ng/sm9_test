@@ -1231,7 +1231,7 @@ static void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
 	fp_t *b1 = den[0][1];
 
 	fp2_t T0, T1, T2, T3, T4;
-	fp2_t two_inv;
+	// fp2_t two_inv;
 	bn_t three;
 
 	fp2_null(T0);
@@ -1240,7 +1240,7 @@ static void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
 	fp2_null(T3);
 	fp2_null(T4);
 
-	fp2_null(two_inv);
+	// fp2_null(two_inv);
 	bn_null(three);
 
 	fp2_new(T0);
@@ -1248,13 +1248,13 @@ static void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
 	fp2_new(T2);
 	fp2_new(T3);
 	fp2_new(T4);
-	fp2_new(two_inv);
+	// fp2_new(two_inv);
 	bn_new(three);
 
 	fp12_set_dig(num, 0);
 	fp12_set_dig(den, 0);
-	fp2_set_dig(two_inv, 2);
-	fp2_inv(two_inv, two_inv);
+	// fp2_set_dig(two_inv, 2);
+	// fp2_inv(two_inv, two_inv);
 	bn_set_dig(three, 3);
 
 	fp2_sqr(T0, ZP);
@@ -1291,7 +1291,7 @@ static void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
 	fp2_free(T2);
 	fp2_free(T3);
 	fp2_free(T4);
-	fp2_free(two_inv);
+	// fp2_free(two_inv);
 	bn_free(three);
 }
 
@@ -1311,7 +1311,7 @@ static void sm9_eval_g_line_no_den(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_
 	// fp_t *b1 = den[0][1];
 
 	fp2_t T0, T1, T2, T3, T4;
-	fp2_t two_inv;
+	// fp2_t two_inv;
 	bn_t three;
 
 	fp2_null(T0);
@@ -1320,7 +1320,7 @@ static void sm9_eval_g_line_no_den(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_
 	fp2_null(T3);
 	fp2_null(T4);
 
-	fp2_null(two_inv);
+	// fp2_null(two_inv);
 	bn_null(three);
 
 	fp2_new(T0);
@@ -1328,13 +1328,13 @@ static void sm9_eval_g_line_no_den(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_
 	fp2_new(T2);
 	fp2_new(T3);
 	fp2_new(T4);
-	fp2_new(two_inv);
+	// fp2_new(two_inv);
 	bn_new(three);
 
 	fp12_set_dig(num, 0);
 	fp12_set_dig(den, 0);
-	fp2_set_dig(two_inv, 2);
-	fp2_inv(two_inv, two_inv);
+	// fp2_set_dig(two_inv, 2);
+	// fp2_inv(two_inv, two_inv);
 	bn_set_dig(three, 3);
 
 	fp2_sqr(T0, ZP);
@@ -1371,7 +1371,7 @@ static void sm9_eval_g_line_no_den(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_
 	fp2_free(T2);
 	fp2_free(T3);
 	fp2_free(T4);
-	fp2_free(two_inv);
+	// fp2_free(two_inv);
 	bn_free(three);
 }
 
@@ -1393,25 +1393,25 @@ void sm9_eval_g_tangent(fp12_t num, fp12_t den, ep2_t P, ep_t Q){
 	fp2_t t0;
 	fp2_t t1;
 	fp2_t t2;
-	fp2_t two_inv;
+	// fp2_t two_inv;
 	bn_t three;
 
 	fp2_null(t0);
 	fp2_null(t1);
 	fp2_null(t2);
-	fp2_null(two_inv);
+	// fp2_null(two_inv);
 	bn_null(three);
 
 	fp2_new(t0);
 	fp2_new(t1);
 	fp2_new(t2);
-	fp2_new(two_inv);
+	// fp2_new(two_inv);
 	bn_new(three);
 
 	fp12_set_dig(num, 0);
 	fp12_set_dig(den, 0);
-	fp2_set_dig(two_inv, 2);
-	fp2_inv(two_inv, two_inv);
+	// fp2_set_dig(two_inv, 2);
+	// fp2_inv(two_inv, two_inv);
 	bn_set_dig(three, 3);
 	
 	fp2_sqr(t0, ZP);
@@ -1423,17 +1423,19 @@ void sm9_eval_g_tangent(fp12_t num, fp12_t den, ep2_t P, ep_t Q){
 	fp2_mul(t0, t0, t1);
 	sm9_fp2_mul_fp(t0, t0, xQ);
 	fp2_mul_dig(t0, t0, 3);
-	fp2_mul(a4, t0, two_inv);
+	// fp2_mul(a4, t0, two_inv);
+	fp2_hlvm(a4,t0);
 	fp2_mul(t1, t1, XP);
 	fp2_mul_dig(t1, t1, 3);
-	fp2_mul(t1, t1, two_inv);
+	// fp2_mul(t1, t1, two_inv);
+	fp2_hlvm(t1,t1);
 	fp2_sqr(t0, YP);
-	fp2_sub(a0, t0, t1);
+	fp2_sub(a0, t0, t1); 
 
 	fp2_free(t0);
 	fp2_free(t1);
 	fp2_free(t2);
-	fp2_free(two_inv);
+	// fp2_free(two_inv);
 	bn_free(three);
 }
 
@@ -3576,3 +3578,180 @@ int sm9_verify_finish(SM9_SIGN_CTX *ctx, const uint8_t *sig, size_t siglen,
 	ep_free(signature.S);
 	return ret;
 }
+
+
+// void eval_g_tangent_and_ep2_dbl_projc(fp12_t g_num,ep2_t T, ep_t P,fp_t n_py){
+// 	fp2_t A,B,C,E,F,H,G,t1;
+// 	fp2_null(A);
+// 	fp2_null(B);
+// 	fp2_null(C);
+// 	fp2_null(E);
+// 	fp2_null(F);
+// 	fp2_null(H);
+// 	fp2_null(G);
+// 	fp2_null(t1);
+// 	RLC_TRY {
+// 		fp2_new(A);
+// 		fp2_new(B);
+// 		fp2_new(C);
+// 		fp2_new(E);
+// 		fp2_new(F);
+// 		fp2_new(H);
+// 		fp2_new(G);
+// 		fp2_new(t1);
+// 		/* A= XY/2 */
+// 		fp2_mulm_cros_low(A,T->x,T->y);
+// 		fp2_hlvm(A,A);
+// 		/* B=Y^2 */
+// 		fp2_sqrm_cros_low(B,T->y);
+// 		/* C=Z^2 */
+// 		fp2_sqrm_cros_low(C,T->z);
+
+// 		/* E=3B$C*/
+// 		// fp2_mul_art(t1,C);
+// 		fp2_norm_low(t1,C);
+// 		// fp2_print(C);
+// 		// fp2_print(t1);
+// 		fp2_dbl(E,t1);
+// 		fp2_dbl(E,E);
+// 		fp2_dbl(E,E);
+// 		fp2_dbl(E,E);
+// 		fp2_sub(E,E,t1);
+// 		// fp2_print(E);
+// 		/*F=3E*/
+// 		fp2_dbl(F,E);
+// 		fp2_add(F,F,E);
+
+// 		/*H=2YZ*/
+// 		fp2_mulm_cros_low(H,T->y,T->z);
+// 		fp2_dbl(H,H);
+
+// 		/*G=(B+F)/2*/
+// 		fp2_add(G,B,F);
+// 		fp2_hlvm(G,G);
+
+// 		/*H(-yp)w^3*/
+// 		sm9_fp2_mul_fp(g_num[0][1],H,n_py);
+		
+// 		/*(E-B)*/
+// 		fp2_sub(g_num[0][0],E,B);
+		
+// 		/*3x^2(px)w^2*/
+// 		fp2_sqrm_cros_low(t1,T->x);
+// 		sm9_fp2_mul_fp(t1,t1,P->x);
+// 		fp2_dbl(g_num[1][1],t1);
+// 		fp2_add(g_num[1][1],g_num[1][1],t1);
+		
+		
+// 		/* X3=A(B-F)*/
+// 		fp2_sub(t1,B,F);
+// 		fp2_mulm_cros_low(T->x,A,t1);
+// 		/*Y3=G^2-3E^2*/
+// 		fp2_sqrm_cros_low(T->y,G);
+// 		fp2_sqrm_cros_low(A,E);
+// 		fp2_dbl(t1,A);
+// 		fp2_add(t1,t1,A);
+// 		fp2_sub(T->y,T->y,t1);
+// 		/*Z3=BH*/
+// 		fp2_mulm_cros_low(T->z,B,H);
+// 	} RLC_CATCH_ANY{
+// 		RLC_THROW(ERR_CAUGHT);
+// 	} RLC_FINALLY {
+// 		fp2_free(A);
+// 		fp2_free(B);
+// 		fp2_free(C);
+// 		fp2_free(E);
+// 		fp2_free(F);
+// 		fp2_free(G);
+// 		fp2_free(H);
+// 		fp2_free(t1);
+// 	}
+// }
+
+// void eval_g_line_and_ep2_add_projc(fp12_t n_nums,ep2_t T,ep2_t Q,ep_t P,fp_t n_px){
+// 	fp2_t A,B,si,lamd,C,D,E,F,G,H,I,t1;
+// 	fp2_null(A);
+// 	fp2_null(B);
+// 	fp2_null(si);
+// 	fp2_null(lamd);
+// 	fp2_null(C);
+// 	fp2_null(D);
+// 	fp2_null(E);
+// 	fp2_null(F);
+// 	fp2_null(G);
+// 	fp2_null(H);
+// 	fp2_null(I);
+// 	fp2_null(t1);
+
+// 	RLC_TRY {
+// 		fp2_new(A);
+// 		fp2_new(B);
+// 		fp2_new(si);
+// 		fp2_new(lamd);
+// 		fp2_new(C);
+// 		fp2_new(D);
+// 		fp2_new(E);	
+// 		fp2_new(F);
+// 		fp2_new(G);
+// 		fp2_new(H);
+// 		fp2_new(I);
+// 		fp2_new(t1);
+
+// 		/*A=Y2Z*/
+// 		fp2_mulm_cros_low(A,Q->y,T->z);
+// 		/*X2Z*/
+// 		fp2_mulm_cros_low(B,Q->x,T->z);
+// 		/* si=Y-A*/
+// 		fp2_sub(si,T->y,A);
+// 		/* lamd=X-B*/
+// 		fp2_sub(lamd,T->x,B);
+// 		/* C=si^2*/
+// 		fp2_sqrm_cros_low(C,si);
+// 		/* D=lamd^2*/
+// 		fp2_sqrm_cros_low(D,lamd);
+// 		/* E=lamd^3*/
+// 		fp2_mulm_cros_low(E,D,lamd);
+// 		/* F=ZC */
+// 		fp2_mulm_cros_low(F,T->z,C);
+// 		/* G=XD */
+// 		fp2_mulm_cros_low(G,T->x,D);
+// 		/* H=E+F-2G */
+// 		fp2_add(H,E,F);
+// 		fp2_dbl(t1,G);
+// 		fp2_sub(H,H,t1);
+// 		/*X3=lamd*H */
+// 		fp2_mulm_cros_low(T->x,lamd,H);
+// 		/* I=YE*/
+// 		fp2_mulm_cros_low(I,T->y,E);
+// 		/* Y3=si(G-H)-I*/
+// 		fp2_sub(t1,G,H);
+// 		fp2_mulm_cros_low(T->y,si,t1);
+// 		fp2_sub(T->y,T->y,I);
+// 		/* Z3=Z*E*/
+// 		fp2_mulm_cros_low(t1,T->z,E);
+// 		fp2_copy(T->z,t1);
+// 		/* si*X2-lamd*Y2*/
+// 		fp2_mulm_cros_low(n_nums[0][0],si,Q->x);
+// 		fp2_mulm_cros_low(t1,lamd,Q->y);
+// 		fp2_sub(n_nums[0][0],n_nums[0][0],t1);
+// 		/* lamd*yp*w^3*/
+// 		sm9_fp2_mul_fp(n_nums[0][1],lamd,P->y);
+// 		/*-si*xp*w^2*/
+// 		sm9_fp2_mul_fp(n_nums[1][1],si,n_px);
+// 	} RLC_CATCH_ANY{
+// 		RLC_THROW(ERR_CAUGHT);
+// 	} RLC_FINALLY {
+// 		fp2_free(A);
+// 		fp2_free(B);
+// 		fp2_free(si);
+// 		fp2_free(lamd);
+// 		fp2_free(C);
+// 		fp2_free(D);
+// 		fp2_free(E);
+// 		fp2_free(F);
+// 		fp2_free(G);
+// 		fp2_free(H);
+// 		fp2_free(I);
+// 		fp2_free(t1);
+// 	}
+// }
