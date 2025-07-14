@@ -2,7 +2,7 @@
 #include "relic.h"
 #include <omp.h>
 #include "bench_multiprocess.h"
-#define MAX_SIZE 5000
+#define MAX_SIZE 1000
 bn_t d_sign[MAX_SIZE], r_sign[MAX_SIZE], s_sign[MAX_SIZE], e_sign[MAX_SIZE];
 ec_t q_sign[MAX_SIZE];
 
@@ -276,9 +276,10 @@ int main() {
 #if 1
     init_sign_vars();
     bench_multiprocesses("ecs_sm2_sign", MAX_SIZE, 1, run_sign);
-    bench_multiprocesses("ecs_sm2_sign", MAX_SIZE, 32, run_sign);
-    bench_multiprocesses("ecs_sm2_sign", MAX_SIZE, 64, run_sign);
-    bench_multiprocesses("ecs_sm2_sign", MAX_SIZE, 80, run_sign);
+    bench_multiprocesses("ecs_sm2_sign", MAX_SIZE*2, 2, run_sign);
+    bench_multiprocesses("ecs_sm2_sign", MAX_SIZE*4, 4, run_sign);
+    bench_multiprocesses("ecs_sm2_sign", MAX_SIZE*8, 8, run_sign);
+    bench_multiprocesses("ecs_sm2_sign", MAX_SIZE*16, 16, run_sign);
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
 #endif
@@ -287,9 +288,10 @@ int main() {
     init_ver_vars();
     printf("start test ...\n");
     bench_multiprocesses("ecs_sm2_ver", MAX_SIZE, 1, run_ver);
-    bench_multiprocesses("ecs_sm2_ver", MAX_SIZE, 32, run_ver);
-    bench_multiprocesses("ecs_sm2_ver", MAX_SIZE, 64, run_ver);
-    bench_multiprocesses("ecs_sm2_ver", MAX_SIZE, 80, run_ver);
+    bench_multiprocesses("ecs_sm2_ver", MAX_SIZE*2, 2, run_ver);
+    bench_multiprocesses("ecs_sm2_ver", MAX_SIZE*4, 4, run_ver);
+    bench_multiprocesses("ecs_sm2_ver", MAX_SIZE*8, 8, run_ver);
+    bench_multiprocesses("ecs_sm2_ver", MAX_SIZE*16, 16, run_ver);
     // bench_multiprocesses(MAX_SIZE, 12, run_ver);
     // bench_multiprocesses(MAX_SIZE, 16, run_ver);
 #endif

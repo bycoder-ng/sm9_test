@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 30000
+#define MAX_SIZE 1000
 
 uint8_t data[20] = {0x43, 0x68, 0x69, 0x6E, 0x65, 0x73, 0x65, 0x20, 0x49, 0x42, 0x45, 0x20, 0x73, 0x74, 0x61, 0x6E, 0x64, 0x61, 0x72, 0x64};
 uint8_t dec[20] = {0};
@@ -87,10 +87,10 @@ int main(int argc, char *argv[]) {
 #if 1
     init_vars();
     bench_multiprocesses("SM9_co_dec", 1000, 1, run_test);
-    // bench_multiprocesses("SM9_co_dec", MAX_SIZE, 2, run_test);
-    bench_multiprocesses("SM9_co_dec", MAX_SIZE, 16, run_test);
-    bench_multiprocesses("SM9_co_dec", MAX_SIZE, 32, run_test);
-    bench_multiprocesses("SM9_co_dec", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM9_co_dec", MAX_SIZE*2, 2, run_test);
+    bench_multiprocesses("SM9_co_dec", MAX_SIZE*4, 4, run_test);
+    bench_multiprocesses("SM9_co_dec", MAX_SIZE*8, 8, run_test);
+    bench_multiprocesses("SM9_co_dec", MAX_SIZE*16,16, run_test);
     // bench_multiprocesses("SM9_co_dec", MAX_SIZE, 64, run_test);
 
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);

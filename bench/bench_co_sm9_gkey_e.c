@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 50000
+#define MAX_SIZE 3000
 
 
 uint8_t IDB[3] = {0x42, 0x6F, 0x62};
@@ -71,10 +71,10 @@ int main(int argc, char *argv[]) {
     init_vars();
     printf("KGC使用主密钥生成协同加密密钥\n");
     bench_multiprocesses("SM9_co_sm9_gkey_e", 3000, 1, run_test);
-    // bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 2, run_test);
-    bench_multiprocesses("SM9_co_sm9_gkey_e,", MAX_SIZE, 16, run_test);
-    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 32, run_test);
-    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE, 64, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE*2, 2, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e,", MAX_SIZE*4, 4, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE*8, 8, run_test);
+    bench_multiprocesses("SM9_co_sm9_gkey_e", MAX_SIZE*16, 16, run_test);
 
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);

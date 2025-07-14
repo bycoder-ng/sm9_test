@@ -11,7 +11,7 @@
 #include "bench_multiprocess.h"
 
 // sm2签名和验签正确性测试
-#define MAX_SIZE 500000
+#define MAX_SIZE 10000
 
 bn_t hdA, hdS;
 ep_t WA, WS, PA;
@@ -117,32 +117,30 @@ int main() {
     init_vars();
     printf("step1:用户生成WA,发送(IDA,wA)给服务器\n");
     bench_multiprocesses("SM2_co_sign_gkey_step1", 10000, 1, run_test1);
-    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_sign_gkey_step1", MAX_SIZE, 16, run_test1);
-    bench_multiprocesses("SM2_co_sign_gkey_step1", MAX_SIZE, 32, run_test1);
-    bench_multiprocesses("SM2_co_sign_gkey_step1", MAX_SIZE, 64, run_test1);
+     bench_multiprocesses("SM2_co_sign_gkey_step1", MAX_SIZE*2, 2, run_test1);
+    bench_multiprocesses("SM2_co_sign_gkey_step1", MAX_SIZE*4, 4, run_test1);
+    bench_multiprocesses("SM2_co_sign_gkey_step1", MAX_SIZE*8, 8, run_test1);
+    bench_multiprocesses("SM2_co_sign_gkey_step1", MAX_SIZE*16, 16, run_test1);
 
 #endif
 #if 1
     printf("step2:服务器计算Ws,PA,发送WS给用户\n");
     bench_multiprocesses("SM2_co_sign_gkey_step2", 10000, 1, run_test2);
-    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_sign_gkey_step2", MAX_SIZE, 16, run_test2);
-    bench_multiprocesses("SM2_co_sign_gkey_step2", MAX_SIZE, 32, run_test2);
-    bench_multiprocesses("SM2_co_sign_gkey_step2", MAX_SIZE, 64, run_test2);
+    bench_multiprocesses("SM2_co_sign_gkey_step2", MAX_SIZE*2, 2, run_test2);
+    bench_multiprocesses("SM2_co_sign_gkey_step2", MAX_SIZE*4, 4, run_test2);
+    bench_multiprocesses("SM2_co_sign_gkey_step2", MAX_SIZE*8, 8, run_test2);
+    bench_multiprocesses("SM2_co_sign_gkey_step2", MAX_SIZE*16, 16, run_test2);
+
 
 #endif
 
 #if 1
     printf("step3:用户计算PA，输出SignCertA\n");
     bench_multiprocesses("SM2_co_sign_gkey_step3", 10000, 1, run_test3);
-    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sign_gkey", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_sign_gkey_step3", MAX_SIZE, 16, run_test3);
-    bench_multiprocesses("SM2_co_sign_gkey_step3", MAX_SIZE, 32, run_test3);
-    bench_multiprocesses("SM2_co_sign_gkey_step3", MAX_SIZE, 64, run_test3);
+    bench_multiprocesses("SM2_co_sign_gkey_step3", MAX_SIZE*2, 2, run_test3);
+    bench_multiprocesses("SM2_co_sign_gkey_step3", MAX_SIZE*4, 4, run_test3);
+    bench_multiprocesses("SM2_co_sign_gkey_step3", MAX_SIZE*8, 8, run_test3);
+    bench_multiprocesses("SM2_co_sign_gkey_step3", MAX_SIZE*16, 16, run_test3);
 
 #endif
     free_vars();

@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 300000
+#define MAX_SIZE 10000
 
 
 //参数定义为全局变量
@@ -150,25 +150,28 @@ int main() {
     // demo_sm2_do_codecrypt();
     printf("用户发送c1,IDA至服务器:\n");
     bench_multiprocesses("SM2_co_dec_step1:", 10000, 1, run_test_step1);
-    bench_multiprocesses("SM2_co_dec_step1:", MAX_SIZE, 16, run_test_step1);
-    bench_multiprocesses("SM2_co_dec_step1:", MAX_SIZE, 32, run_test_step1);
-    bench_multiprocesses("SM2_co_dec_step1:", MAX_SIZE, 64, run_test_step1);
+    bench_multiprocesses("SM2_co_dec_step1:", MAX_SIZE*2, 2, run_test_step1);
+    bench_multiprocesses("SM2_co_dec_step1:", MAX_SIZE*4, 4, run_test_step1);
+    bench_multiprocesses("SM2_co_dec_step1:", MAX_SIZE*8, 8, run_test_step1);
+    bench_multiprocesses("SM2_co_dec_step1:", MAX_SIZE*16, 16, run_test_step1);
 
 
 #endif
 #if 1
     printf("服务器依据IDA,c1计算c1S,发送c1s至用户:\n");
     bench_multiprocesses("SM2_co_dec_step2:", 10000, 1, run_test_step2);
-    bench_multiprocesses("SM2_co_dec_step2:", MAX_SIZE, 16, run_test_step2);
-    bench_multiprocesses("SM2_co_dec_step2:", MAX_SIZE, 32, run_test_step2);
-    bench_multiprocesses("SM2_co_dec_step2:", MAX_SIZE, 64, run_test_step2);
+    bench_multiprocesses("SM2_co_dec_step2:", MAX_SIZE*2, 2, run_test_step2);
+    bench_multiprocesses("SM2_co_dec_step2:", MAX_SIZE*4, 4, run_test_step2);
+    bench_multiprocesses("SM2_co_dec_step2:", MAX_SIZE*8, 8, run_test_step2);
+    bench_multiprocesses("SM2_co_dec_step2:", MAX_SIZE*16, 16, run_test_step2);
 #endif
 #if 1
     printf("用户进行解密验证hash:\n");
     bench_multiprocesses("SM2_co_dec_step3:", 10000, 1, run_test_step3);
-    bench_multiprocesses("SM2_co_dec_step3:", MAX_SIZE, 16, run_test_step3);
-    bench_multiprocesses("SM2_co_dec_step3:", MAX_SIZE, 32, run_test_step3);
-    bench_multiprocesses("SM2_co_dec_step3:", MAX_SIZE, 64, run_test_step3);
+    bench_multiprocesses("SM2_co_dec_step3:", MAX_SIZE*2, 2, run_test_step3);
+    bench_multiprocesses("SM2_co_dec_step3:", MAX_SIZE*4, 4, run_test_step3);
+    bench_multiprocesses("SM2_co_dec_step3:", MAX_SIZE*8, 8, run_test_step3);
+    bench_multiprocesses("SM2_co_dec_step3:", MAX_SIZE*16, 16, run_test_step3);
 #endif
     free_vars();
     core_clean();

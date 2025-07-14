@@ -2,6 +2,7 @@
     "files.associations": {
         "relic_bn_low.h": "c",
         "relic_core.h": "c",
-        "sm2.h": "c"
+        "sm2.h": "c",
+        "bench_multiprocess.h": "c"
     }
 }

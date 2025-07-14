@@ -11,7 +11,7 @@
 #include "bench_multiprocess.h"
 
 // sm2签名和验签正确性测试
-#define MAX_SIZE 100000
+#define MAX_SIZE 10000
 
 uint8_t hash[32] = {
             0xbd,  0xff,  0xd7,  0xef,  0x85,  0x4a,  0xcc,  0x2a,  0xf8,  0x1b,  0xe6,  0x51,  0xc4,  0xec,  0xb0,  0x4e,
@@ -116,11 +116,10 @@ int main() {
     init_vars();
     printf("step1:用户生成随机数kA,计算QA\n");
     bench_multiprocesses("SM2_co_sign_step1", 10000, 1, run_client_sign);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_sign_step1", MAX_SIZE, 16, run_client_sign);
-    bench_multiprocesses("SM2_co_sign_step1", MAX_SIZE, 32, run_client_sign);
-    bench_multiprocesses("SM2_co_sign_step1", MAX_SIZE, 64, run_client_sign);
+    bench_multiprocesses("SM2_co_sign_step1", MAX_SIZE*2, 2, run_client_sign);
+    bench_multiprocesses("SM2_co_sign_step1", MAX_SIZE*4, 4, run_client_sign);
+    bench_multiprocesses("SM2_co_sign_step1", MAX_SIZE*8, 8, run_client_sign);
+    bench_multiprocesses("SM2_co_sign_step1", MAX_SIZE*16, 16, run_client_sign);
     // bench_multiprocesses("SM2_co_sign", MAX_SIZE, 80, run_test);
 
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
@@ -128,21 +127,19 @@ int main() {
 #endif
 #if 1
     printf("step2:服务器签名生成(r,s1)\n");
-     bench_multiprocesses("SM2_co_sign_step2", 10000, 1, run_server_sign);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_sign_step2", MAX_SIZE, 16, run_server_sign);
-    bench_multiprocesses("SM2_co_sign_step2", MAX_SIZE, 32, run_server_sign);
-    bench_multiprocesses("SM2_co_sign_step2", MAX_SIZE, 64, run_server_sign);
+    bench_multiprocesses("SM2_co_sign_step2", 10000, 1, run_server_sign);
+    bench_multiprocesses("SM2_co_sign_step2", MAX_SIZE*2, 2, run_server_sign);
+    bench_multiprocesses("SM2_co_sign_step2", MAX_SIZE*4, 4, run_server_sign);
+    bench_multiprocesses("SM2_co_sign_step2", MAX_SIZE*8, 8, run_server_sign);
+    bench_multiprocesses("SM2_co_sign_step2", MAX_SIZE*16, 16, run_server_sign);
 #endif
 #if 1
     printf("step3:用户签名计算s,输出(r,s)\n");
     bench_multiprocesses("SM2_co_sign_step3", 10000, 1, run_composite_sign);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_sign_step3", MAX_SIZE, 16, run_composite_sign);
-    bench_multiprocesses("SM2_co_sign_step3", MAX_SIZE, 32, run_composite_sign);
-    bench_multiprocesses("SM2_co_sign_step3", MAX_SIZE, 64, run_composite_sign);
+     bench_multiprocesses("SM2_co_sign_step3", MAX_SIZE*2, 2, run_composite_sign);
+    bench_multiprocesses("SM2_co_sign_step3", MAX_SIZE*4, 4, run_composite_sign);
+    bench_multiprocesses("SM2_co_sign_step3", MAX_SIZE*8, 8, run_composite_sign);
+    bench_multiprocesses("SM2_co_sign_step3", MAX_SIZE*16, 16, run_composite_sign);
 #endif
 
     free_vars();

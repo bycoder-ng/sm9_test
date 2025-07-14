@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 200000
+#define MAX_SIZE 10000
 
 
 
@@ -138,11 +138,11 @@ int main() {
     // demo_sm2_do_codecrypt();
     printf("step1:用户生成WA，发送(IDA,WA)给服务器");
     bench_multiprocesses("SM2_co_enc_gkey_step1", 10000, 1, run_test1);
-    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE, 16, run_test1);
-    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE, 32, run_test1);
-    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE, 64, run_test1);
+      bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE*4, 2, run_test1);
+    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE*8, 4, run_test1);
+    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE*16, 8, run_test1);
+    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE*32, 16, run_test1);
+    // bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE, 64, run_test1);
     // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 80, run_test);
 
     
@@ -153,22 +153,21 @@ int main() {
 #if 1
     printf("step2:服务器生成c、WS、公钥PA,发送c、WS、PA至用户\n");
     bench_multiprocesses("SM2_co_enc_gkey_step1", 10000, 1, run_test2);
-    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE, 16, run_test2);
-    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE, 32, run_test2);
-    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE, 64, run_test2);
+    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE*2, 2, run_test2);
+    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE*4, 4, run_test2);
+    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE*8,8, run_test2);
+    bench_multiprocesses("SM2_co_enc_gkey_step1", MAX_SIZE*16, 16, run_test2);
 
 #endif
 #if 1
 
     printf("step3:用户计算eA，得到解密证书DecCertA\n");
     bench_multiprocesses("SM2_co_enc_gkey", 10000, 1, run_test3);
-    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 2, run_test);
-    // bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 4, run_test);
-    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 16, run_test3);
-    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 32, run_test3);
-    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE, 64, run_test3);
+    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE*2, 2, run_test3);
+    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE*4, 4, run_test3);
+    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE*8, 8, run_test3);
+    bench_multiprocesses("SM2_co_enc_gkey", MAX_SIZE*16, 16, run_test3);
+   
 
 #endif
 

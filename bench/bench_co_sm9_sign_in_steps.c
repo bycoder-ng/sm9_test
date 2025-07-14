@@ -10,7 +10,7 @@
 #include <signal.h>
 #include "bench_multiprocess.h"
 
-#define MAX_SIZE 10000
+#define MAX_SIZE 1000
 
 const char *id = "Alice";
 SM9_SIGN_KEY sign_key;
@@ -129,10 +129,10 @@ int main(int argc, char *argv[]) {
     init_vars();
     printf("step1:用户A计算w1,发送用户B\n");
     bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE, 1, run_sign_step1);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
-    bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE, 16, run_sign_step1);
-    bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE, 32, run_sign_step1);
-    bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE, 64, run_sign_step1);
+    bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE*2, 2, run_sign_step1);
+    bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE*4, 4, run_sign_step1);
+    bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE*8, 8, run_sign_step1);
+    bench_multiprocesses("SM9_co_sign_A1", MAX_SIZE*16, 16, run_sign_step1);
 
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
@@ -140,10 +140,10 @@ int main(int argc, char *argv[]) {
 #if 1
     printf("step2:用户B计算计算s',h,发送用户A\n");
     bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE, 1, run_sign_step2);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
-    bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE, 16, run_sign_step2);
-    bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE, 32, run_sign_step2);
-    bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE, 64, run_sign_step2);
+    bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE*2, 2, run_sign_step2);
+    bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE*4, 4, run_sign_step2);
+    bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE*8, 8, run_sign_step2);
+    bench_multiprocesses("SM9_co_sign_B1", MAX_SIZE*16, 16, run_sign_step2);
 
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
@@ -151,10 +151,10 @@ int main(int argc, char *argv[]) {
 #if 1
     printf("step3:用户A计算签名第二部分S，输出(h,S)\n");
     bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE, 1, run_sign_step3);
-    // bench_multiprocesses("SM9_co_sign", MAX_SIZE, 2, run_test);
-    bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE, 16, run_sign_step3);
-    bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE, 32, run_sign_step3);
-    bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE, 64, run_sign_step3);
+   bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE*2, 2, run_sign_step3);
+    bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE*4, 4, run_sign_step3);
+    bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE*8, 8, run_sign_step3);
+    bench_multiprocesses("SM9_co_sign_A2", MAX_SIZE*16, 16, run_sign_step3);
 
     // bench_multiprocesses(MAX_SIZE, 12, run_sign);
     // bench_multiprocesses(MAX_SIZE, 16, run_sign);
