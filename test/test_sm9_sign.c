@@ -164,7 +164,7 @@ int main(int argc, char *argv[]) {
     ep_param_set(SM9_P256);
     ep2_curve_set_twist(RLC_EP_MTYPE);
 
-    // demo_sm9_pairing();
+    demo_sm9_pairing();
     int ret=demo_sm9_sign_and_ver();
     // test_sm9_decrypt();
     core_clean();

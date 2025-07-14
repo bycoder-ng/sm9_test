@@ -1,4 +1,4 @@
-rm -rf build && mkdir build && cd build && cmake .. && make -j12 &&
+rm -rf build && mkdir build && cd build && cmake .. && make
 # cd build && cmake .. && make -j12 &&
 
 # bench性能测试
@@ -43,4 +43,4 @@ rm -rf build && mkdir build && cd build && cmake .. && make -j12 &&
 # ./bin/demo_double_masking_sm9
 # ./bin/demo_co_sm9
 # ./bin/demo_masking_ecdsa
-./bin/demo_ecs_sm2
+# ./bin/demo_ecs_sm2

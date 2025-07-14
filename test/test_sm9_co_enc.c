@@ -35,8 +35,10 @@ int demo_sm9_enc_and_codec() {
 
 	enc_master_key_init(&msk);
     sm9_codec_user_key_init(&keya, &keyb);
-
+	printf("协同sm9加密密钥生成\n");
+    printf("step1:生成主密钥\n");
 	if (sm9_enc_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &enc_key) < 0) goto err; ++j;
+	printf("step2:KGC使用主密钥生成协同密钥\n");
     if (sm9_codec_master_key_extract_key(&msk, (char *)IDB, sizeof(IDB), &keya, &keyb) < 0) goto err; ++j;
 
 	format_bytes(stdout, 0, 0, "plaintext", data, 20);
@@ -45,6 +47,7 @@ int demo_sm9_enc_and_codec() {
     if (sm9_do_encrypt(&msk, (char *)IDB, sizeof(IDB), data, sizeof(data), C1, c2, c3) != 1) {
 		goto err; ++j;
 	}
+	printf("c1:");
     ep_print(C1);
     format_bytes(stdout, 0, 0, "c2", c2, sizeof(data));
     format_bytes(stdout, 0, 0, "c3", c3, SM3_HMAC_SIZE);
@@ -59,10 +62,15 @@ int demo_sm9_enc_and_codec() {
 	printf("%s() ok\n", __FUNCTION__);
 
     // 协同解密
+	printf("协同sm9解密\n");
+    printf("step1:用户A密文中提取C1，计算W1,发送下一通信者B\n");
     if (sm9_do_codec_A1(&keya, C1, w1) != 1) {
 		error_print();
 		goto err;
 	}
+	printf("W1:\n");
+    fp12_print(w1);
+    printf("step2:用户B接收C1,w1进行解密\n");
     if (sm9_do_codec_B1(&keyb, (char *)IDB, sizeof(IDB), C1, c2, sizeof(data), c3, w1, dec) != 1) {
 		error_print();
 		goto err;
