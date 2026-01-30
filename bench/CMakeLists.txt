@@ -46,7 +46,7 @@ ADD_MODULE(co_sm9_gkey_s)
 ADD_MODULE(co_sm9_gkey_e)
 ADD_MODULE(fpx)
 ADD_MODULE(pair)
-
+ADD_MODULE(cyc_pair)
 #if (WITH_DV)
 #    ADD_MODULE(dv)
 #endif(WITH_DV)

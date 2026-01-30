@@ -23,10 +23,10 @@ static void arith12(void){
 	BENCH_END;
 
 
-    BENCH_RUN("sm9_fp12_mul_sparse") {
+    BENCH_RUN("sm9_fp12_mul_sparse_c") {
 		fp12_rand(a);
 		fp12_rand(b);
-		BENCH_ADD(sm9_fp12_mul_sparse(c,a,b));
+		BENCH_ADD(sm9_fp12_mul_sparse_c(c,a,b));
 	}
 	BENCH_END;
 
@@ -43,14 +43,15 @@ static void Arith_ep(){
 	fp_t nxy;
 	fp12_t g_nums,g_den;
 
-    BENCH_RUN("eval_g_line_and_ep2_add_projc_c") { 
-        ep2_rand(T);
+    
+	BENCH_RUN("eval_g_line_and_ep2_dbl_projc_c") {
+		ep2_rand(T);
 		ep2_rand(Q);
 		ep_rand(P);
 		fp_rand(nxy);
-		BENCH_ADD(eval_g_line_and_ep2_add_projc_c(g_nums,T,Q,P,nxy));
+		BENCH_ADD(eval_g_tangent_and_ep2_dbl_projc_c(g_nums,T,P,nxy));
 	}
-    BENCH_END;
+	BENCH_END;
 
 	BENCH_RUN("eval_g_line_and_ep2_add_projc") {
 		ep2_rand(T);
@@ -115,10 +116,10 @@ int main(void){
 		util_banner("Arithmetic:", 1);
 		Arith_ep();
 	}
-	if (fp_prime_get_qnr()) {
-		util_banner("Arithmetic:", 1);
-		part();
-	}
+	// if (fp_prime_get_qnr()) {
+	// 	util_banner("Arithmetic:", 1);
+	// 	part();
+	// }
     core_clean();
     return 0;
 }

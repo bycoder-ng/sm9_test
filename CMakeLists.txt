@@ -149,7 +149,7 @@ include(cmake/rand.cmake)
 include(cmake/with.cmake)
 
 # Number of tests and benchmarks
-set(BENCH "100" CACHE STRING "Number of times each benchmark is ran.")
+set(BENCH "500" CACHE STRING "Number of times each benchmark is ran.")
 set(TESTS "1" CACHE STRING "Number of times each test is ran.")
 
 

@@ -524,6 +524,54 @@ void sm9_fp12_mul_sparse(fp12_t h, const fp12_t f, const fp12_t g){
 	fp4_sub(h[1][1], h[1][1], t1);
 }
 
+void sm9_fp12_mul_sparse_c(fp12_t h, const fp12_t f,const fp12_t g){
+	fp4_t t0,t1,u0,u1,t;
+	/* t0=f0*g0*/
+	fp4_new(t0);
+	fp4_new(t1);
+	fp4_new(u0);
+	fp4_new(u1);
+    RLC_TRY {
+		fp4_new(t0);
+		fp4_new(t1);
+		fp4_new(u0);
+		fp4_new(u1);
+		fp4_mul(t0,f[0][0],g[0][0]);
+		/* t1=f2*~g2*/
+		sm9_fp4_mul_fp2(t1,f[1][1],g[1][1]);
+		/* u0=f1*~g2*/
+		sm9_fp4_mul_fp2(u0,f[0][2],g[1][1]);
+		/*t=f0+f2*/
+		fp4_add(t,f[0][0],f[1][1]);
+		/*c1=u0*v+t1*/
+		fp2_norm_low(u1[0],u0[1]);
+		fp2_add(h[0][0],t0[0],u1[0]);
+		fp2_add(h[0][1],t0[1],u0[0]);
+		/*u0=f1*g0*/
+		fp4_mul(u0,f[0][2],g[0][0]);
+		/*c1=u0+t1*v*/
+		fp2_norm_low(u1[0],t1[1]);
+		fp2_add(h[0][2],u0[0],u1[0]);
+		fp2_add(h[1][0],u0[1],t1[0]);
+		
+		/*u1=g0+~g2*/
+		fp2_add(u1[0],g[0][0],g[1][1]);
+		fp2_copy(u1[1],g[0][1]);
+		/*c2=u0*u1*/
+		fp4_mul(h[1][1],t,u1);
+		/*c2=c2-t0*/
+		fp4_sub(h[1][1],h[1][1],t0);
+		/*c2=c2-t0*/
+		fp4_sub(h[1][1],h[1][1],t1);
+	} RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		fp4_free(t0);
+		fp4_free(t1);
+		fp4_free(u0);
+		fp4_free(u1);
+	}
+}
 // r = (a0 + a1*w + a2*w^2)*b3'w^3，其中b3'是fp2上的元素，也就是b0中的高位fp2，即b3'*w^3 = b3'*v
 void sm9_fp12_mul_sparse2(fp12_t r, fp12_t a, fp12_t b){
 	sm9_fp4_mul_fp2_v(r[0][0], a[0][0], b[0][1]);
@@ -3987,16 +4035,16 @@ void sm9_miller_loop_c(fp12_t r,const ep2_t Q, const ep_t P){
 
 		sm9_fp12_sqr_t(f_num, f_num);
 		eval_g_tangent_and_ep2_dbl_projc_c(g_num,T,P,npy);
-		sm9_fp12_mul_sparse(f_num,f_num,g_num);	
+		sm9_fp12_mul_sparse_c(f_num,f_num,g_num);	
 
 
 		if (abits[i] == '1'){
 			eval_g_line_and_ep2_add_projc_c(g_num,T,Q,P,npx);
-			sm9_fp12_mul_sparse(f_num,f_num,g_num);
+			sm9_fp12_mul_sparse_c(f_num,f_num,g_num);
 		}
 		else if(abits[i] == '2'){
 			eval_g_line_and_ep2_add_projc_c(g_num,T,neg_Q,P,npx);
-			sm9_fp12_mul_sparse(f_num,f_num,g_num);
+			sm9_fp12_mul_sparse_c(f_num,f_num,g_num);
 		}
 	}
 	
@@ -4007,10 +4055,10 @@ void sm9_miller_loop_c(fp12_t r,const ep2_t Q, const ep_t P){
 
 	// e)
 	eval_g_line_and_ep2_add_projc_c(g_num,T,Q1,P,npx);
-	sm9_fp12_mul_sparse(f_num,f_num,g_num);
+	sm9_fp12_mul_sparse_c(f_num,f_num,g_num);
 	// f)
 	eval_g_line_and_ep2_add_projc_c(g_num,T,neg_Q2,P,npx);
-	sm9_fp12_mul_sparse(r,f_num,g_num);
+	sm9_fp12_mul_sparse_c(r,f_num,g_num);
 	// printf("fast miller:\n");
 	// fp12_print(f_num);
 
@@ -4024,7 +4072,114 @@ void sm9_miller_loop_c(fp12_t r,const ep2_t Q, const ep_t P){
 	return ;
 }
 
+void sm9_final_exp_c(fp12_t c, fp12_t a){
+	fp12_t t1,t2,t3,t4,lamd0,lamd1,lamd2,a1,a2,a3,a4;
+	bn_t x;
+	const int *b;
+	int l;
+	fp_prime_get_par(x);                
+	b = fp_prime_get_par_sps(&l);
+	sm9_fp12_conv_cyc_t(c, a);
+
+	sm9_fp12_exp_6t(t1,c);// f^6t
+	sm9_fp12_sqr_cyc_t(t2,t1); // f^12t
+	sm9_fp12_exp_t_2(t3,t2);  //f^6t2
+	
+	sm9_fp12_exp_6t3(t4,t3); // f^36t3+18t2
+	sm9_fp12_mul_t(t2,t2,t4); // f^36t3+18t^2+12t
+
+	sm9_fp12_mul_t(lamd2,t3,c);  //f^6t2+1
+	sm9_fp12_sqr_cyc_t(t3,lamd2);    //f^12t2+2
+
+	sm9_fp12_mul_t(t1,t1,t3);   //  f^36t3+30t2+18t+2
+	sm9_fp12_mul_t(t1,t1,t2);           
+	sm9_fp12_inv_cyc_t(lamd0,t1);   // f^-(36t3+30t2+18t+2)
+
+	sm9_fp12_inv_cyc_t(t3,t2);
+	sm9_fp12_mul_t(lamd1,t3,c);  // f^-(36t3+18t2+12t-1)
+
+	sm9_fp12_frb_t(t1,lamd1,1);
+	sm9_fp12_frb_t(t2,lamd2,2);
+	sm9_fp12_frb_t(t3,c,3);
+
+	sm9_fp12_mul_t(c,lamd0,t1);
+	sm9_fp12_mul_t(c,c,t2);
+	sm9_fp12_mul_t(c,c,t3);
+
+}
+
+
+void sm9_fp12_exp_6t(fp12_t c,fp12_t a){
+	const char *abits = "100100000000000000000000000000000000000010001020200020200101000200";
+	fp12_t _a;
+	sm9_fp12_inv_cyc_t(_a, a);
+	fp12_copy(c,a);
+	for(size_t i = 1; i < strlen(abits); i++)
+	{
+		sm9_fp12_sqr_cyc_t(c,c);
+		if (abits[i] == '1'){
+			sm9_fp12_mul_t(c,c,a);
+		}
+		else if(abits[i] == '2'){
+			sm9_fp12_mul_t(c,c,_a);
+		}
+	}
+}
+
+void sm9_fp12_exp_t_2(fp12_t c,fp12_t a){
+	const char *abits = "11000000000000000000000000000000000000010202001000020102000101";
+	fp12_t _a;
+	sm9_fp12_inv_cyc_t(_a, a);
+	fp12_copy(c,a);
+	
+	for(size_t i = 1; i < strlen(abits); i++)
+	{
+		sm9_fp12_sqr_cyc_t(c,c);
+		if (abits[i] == '1'){
+			sm9_fp12_mul_t(c,c,a);
+		}
+		else if(abits[i] == '2'){
+			sm9_fp12_mul_t(c,c,_a);
+		}
+	}
+}
+
+void sm9_fp12_exp_t(fp12_t c,fp12_t a){
+	const char *abits = "110000000000000000000000000000000000000102020010000201020001010";
+	fp12_t _a;
+	sm9_fp12_inv_cyc_t(_a, a);
+	fp12_copy(c,a);
+	for(size_t i = 1; i < strlen(abits); i++)
+	{
+		
+		sm9_fp12_sqr_cyc_t(c,c);
+		if (abits[i] == '1'){
+			sm9_fp12_mul_t(c,c,a);
+		}
+		else if(abits[i] == '2'){
+			sm9_fp12_mul_t(c,c,_a);
+		}
+	}
+}
+
+void sm9_fp12_exp_6t3(fp12_t c,fp12_t a){
+	const char *abits = "100100000000000000000000000000000000000010001020200020200101000002";
+	fp12_t _a;
+	sm9_fp12_inv_cyc_t(_a, a);
+	fp12_copy(c,a);
+	for(size_t i = 1; i < strlen(abits); i++)
+	{
+		sm9_fp12_sqr_cyc_t(c,c);
+		if (abits[i] == '1'){
+			sm9_fp12_mul_t(c,c,a);
+		}
+		else if(abits[i] == '2'){
+			sm9_fp12_mul_t(c,c,_a);
+		}
+	}
+}
+
 void sm9_pairing_c(fp12_t r, const ep2_t Q, const ep_t P){
 	sm9_miller_loop_c(r,Q,P);
-	sm9_pp_pow_bn_t(r,r);
+	sm9_final_exp_c(r,r);
 }
