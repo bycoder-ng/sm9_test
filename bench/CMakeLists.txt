@@ -44,6 +44,8 @@ ADD_MODULE(co_sm9_dec)
 ADD_MODULE(co_sm9_dec_in_steps)
 ADD_MODULE(co_sm9_gkey_s)
 ADD_MODULE(co_sm9_gkey_e)
+ADD_MODULE(fpx)
+ADD_MODULE(pair)
 
 #if (WITH_DV)
 #    ADD_MODULE(dv)

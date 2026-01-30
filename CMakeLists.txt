@@ -208,7 +208,7 @@ endif()
 message(STATUS "Configured operating system: ${OPSYS}")
 
 if(OPSYS STREQUAL LINUX)
-    set(TIMER "HREAL" CACHE STRING "Timer")
+    set(TIMER "CYCLE" CACHE STRING "Timer")
 else()
     set(TIMER "ANSI" CACHE STRING "Timer")
 endif()

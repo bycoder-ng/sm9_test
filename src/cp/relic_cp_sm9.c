@@ -826,7 +826,7 @@ void sm9_fp12_sqr_pck_t(fp12_t c, fp12_t a) {
 	}
 }
 
-static void sm9_fp12_sqr_cyc_t(fp12_t c, fp12_t a) {
+void sm9_fp12_sqr_cyc_t(fp12_t c, fp12_t a) {
 	fp2_t t0, t1, t2;
 	dv2_t u0, u1, u2, u3;
 
@@ -1168,7 +1168,7 @@ void sm9_fp12_conv_cyc_t(fp12_t c, fp12_t a) {
 }
 
 #include <inttypes.h>
-static void sm9_ep2_pi1(ep2_t R, const ep2_t P)
+void sm9_ep2_pi1(ep2_t R, const ep2_t P)
 {
  //const c = 0x3f23ea58e5720bdb843c6cfa9c08674947c5c86e0ddd04eda91d8354377b698bn;
  fp_t c = {0x1a98dfbd4575299f, 0x9ec8547b245c54fd, 0xf51f5eac13df846c, 0x9ef74015d5a16393};
@@ -1192,7 +1192,7 @@ static void sm9_ep2_pi1(ep2_t R, const ep2_t P)
  fp_free(c);
 }
 
-static void sm9_ep2_pi2(ep2_t R, const ep2_t P)
+void sm9_ep2_pi2(ep2_t R, const ep2_t P)
 {
  //c = 0xf300000002a3a6f2780272354f8b78f4d5fc11967be65334
  fp_t c = {0xb626197dce4736ca, 0x8296b3557ed0186, 0x9c705db2fd91512a, 0x1c753e748601c992};
@@ -1215,7 +1215,21 @@ static void sm9_ep2_pi2(ep2_t R, const ep2_t P)
  fp_free(c);
 }
 
-static void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
+void sm9_ep2_pi(ep2_t R, const ep2_t P){
+	char pi_x[] = "B640000002A3A6F0E303AB4FF2EB2052A9F02115CAEF75E70F738991676AF24A";
+	char pi_y[] = "49DB721A269967C4E0A8DEBC0783182F82555233139E9D63EFBD7B54092C756C";
+	fp_t pix,piy;
+
+	fp_read_str(pix, pi_x, strlen(pi_x), 16);
+    fp_read_str(piy, pi_y, strlen(pi_y), 16);
+
+	sm9_fp2_conjugate(R->x, P->x);  // X[0], -X[1]
+ 	sm9_fp2_conjugate(R->y, P->y);
+	sm9_fp2_mul_fp(R->x,R->x,pix);
+	sm9_fp2_mul_fp(R->y,R->y,piy);
+}
+
+void sm9_eval_g_line(fp12_t num, fp12_t den, ep2_t T, ep2_t P, ep_t Q){
 	const fp_t *XP = P->x;
 	const fp_t *YP = P->y;
 	const fp_t *ZP = P->z;
@@ -1526,8 +1540,8 @@ static void sm9_final_exponent_hard_parter(fp12_t r, const fp12_t f)
 	fp12_free(t2);
 	fp12_free(t3);
 }
-
-static void sm9_pp_pow_bn_t(fp12_t c, fp12_t a) {
+ 
+void sm9_pp_pow_bn_t(fp12_t c, fp12_t a) {
 	fp12_t y0, y1, y2, y3,T0;
 	bn_t x;
 	const int *b;
@@ -3755,3 +3769,262 @@ int sm9_verify_finish(SM9_SIGN_CTX *ctx, const uint8_t *sig, size_t siglen,
 // 		fp2_free(t1);
 // 	}
 // }
+
+//test
+
+void eval_g_tangent_and_ep2_dbl_projc_c(fp12_t g_num,ep2_t T, ep_t P,fp_t n_py){
+	fp2_t A,B,C,E,F,H,G,t1;
+	fp2_null(A);
+	fp2_null(B);
+	fp2_null(C);
+	fp2_null(E);
+	fp2_null(F);
+	fp2_null(H);
+	fp2_null(G);
+	fp2_null(t1);
+	RLC_TRY {
+		fp2_new(A);
+		fp2_new(B);
+		fp2_new(C);
+		fp2_new(E);
+		fp2_new(F);
+		fp2_new(H);
+		fp2_new(G);
+		fp2_new(t1);
+		/* A= XY/2 */
+		fp2_mul(A,T->x,T->y);
+		fp2_hlvm(A,A);
+		/* B=Y^2 */
+		fp2_sqr(B,T->y);
+		/* C=Z^2 */
+		fp2_sqr(C,T->z);
+
+		/* E=3B$C*/
+		// fp2_mul_art(t1,C);
+		fp2_norm_low(t1,C);
+		// fp2_print(C);
+		// fp2_print(t1);
+		fp2_dbl(E,t1);
+		fp2_dbl(E,E);
+		fp2_dbl(E,E);
+		fp2_dbl(E,E);
+		fp2_sub(E,E,t1);
+		// fp2_print(E);
+		/*F=3E*/
+		fp2_dbl(F,E);
+		fp2_add(F,F,E);
+
+		/*H=2YZ*/
+		fp2_mul(H,T->y,T->z);
+		fp2_dbl(H,H);
+
+		/*G=(B+F)/2*/
+		fp2_add(G,B,F);
+		fp2_hlvm(G,G);
+
+		/*H(-yp)w^3*/
+		sm9_fp2_mul_fp(g_num[0][1],H,n_py);
+		
+		/*(E-B)*/
+		fp2_sub(g_num[0][0],E,B);
+		
+		/*3x^2(px)w^2*/
+		fp2_sqr(t1,T->x);
+		sm9_fp2_mul_fp(t1,t1,P->x);
+		fp2_dbl(g_num[1][1],t1);
+		fp2_add(g_num[1][1],g_num[1][1],t1);
+		
+		
+		/* X3=A(B-F)*/
+		fp2_sub(t1,B,F);
+		fp2_mul(T->x,A,t1);
+		/*Y3=G^2-3E^2*/
+		fp2_sqr(T->y,G);
+		fp2_sqr(A,E);
+		fp2_dbl(t1,A);
+		fp2_add(t1,t1,A);
+		fp2_sub(T->y,T->y,t1);
+		/*Z3=BH*/
+		fp2_mul(T->z,B,H);
+	} RLC_CATCH_ANY{
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		fp2_free(A);
+		fp2_free(B);
+		fp2_free(C);
+		fp2_free(E);
+		fp2_free(F);
+		fp2_free(G);
+		fp2_free(H);
+		fp2_free(t1);
+	}
+}
+
+/**
+ * 非调用交错模约简实现
+ */
+void eval_g_line_and_ep2_add_projc_c(fp12_t n_nums,ep2_t T,ep2_t Q,ep_t P,fp_t n_px){
+	fp2_t A,B,si,lamd,C,D,E,F,G,H,I,t1;
+	fp2_null(A);
+	fp2_null(B);
+	fp2_null(si);
+	fp2_null(lamd);
+	fp2_null(C);
+	fp2_null(D);
+	fp2_null(E);
+	fp2_null(F);
+	fp2_null(G);
+	fp2_null(H);
+	fp2_null(I);
+	fp2_null(t1);
+
+	RLC_TRY {
+		fp2_new(A);
+		fp2_new(B);
+		fp2_new(si);
+		fp2_new(lamd);
+		fp2_new(C);
+		fp2_new(D);
+		fp2_new(E);	
+		fp2_new(F);
+		fp2_new(G);
+		fp2_new(H);
+		fp2_new(I);
+		fp2_new(t1);
+
+		/*A=Y2Z*/
+		fp2_mul(A,Q->y,T->z);
+		/*X2Z*/
+		fp2_mul(B,Q->x,T->z);
+		/* si=Y-A*/
+		fp2_sub(si,T->y,A);
+		/* lamd=X-B*/
+		fp2_sub(lamd,T->x,B);
+		/* C=si^2*/
+		fp2_sqr(C,si);
+		/* D=lamd^2*/
+		fp2_sqr(D,lamd);
+		/* E=lamd^3*/
+		fp2_mul(E,D,lamd);
+		/* F=ZC */
+		fp2_mul(F,T->z,C);
+		/* G=XD */
+		fp2_mul(G,T->x,D);
+		/* H=E+F-2G */
+		fp2_add(H,E,F);
+		fp2_dbl(t1,G);
+		fp2_sub(H,H,t1);
+		/*X3=lamd*H */
+		fp2_mul(T->x,lamd,H);
+		/* I=YE*/
+		fp2_mul(I,T->y,E);
+		/* Y3=si(G-H)-I*/
+		fp2_sub(t1,G,H);
+		fp2_mul(T->y,si,t1);
+		fp2_sub(T->y,T->y,I);
+		/* Z3=Z*E*/
+		fp2_mul(t1,T->z,E);
+		fp2_copy(T->z,t1);
+		/* si*X2-lamd*Y2*/
+		fp2_mul(n_nums[0][0],si,Q->x);
+		fp2_mul(t1,lamd,Q->y);
+		fp2_sub(n_nums[0][0],n_nums[0][0],t1);
+		/* lamd*yp*w^3*/
+		sm9_fp2_mul_fp(n_nums[0][1],lamd,P->y);
+		/*-si*xp*w^2*/
+		sm9_fp2_mul_fp(n_nums[1][1],si,n_px);
+	} RLC_CATCH_ANY{
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		fp2_free(A);
+		fp2_free(B);
+		fp2_free(si);
+		fp2_free(lamd);
+		fp2_free(C);
+		fp2_free(D);
+		fp2_free(E);
+		fp2_free(F);
+		fp2_free(G);
+		fp2_free(H);
+		fp2_free(I);
+		fp2_free(t1);
+	}
+}
+
+void sm9_miller_loop_c(fp12_t r,const ep2_t Q, const ep_t P){ 
+			// a)
+	const char *abits = "00100000000000000000000000000000000000010001020200020200101000020";
+	
+	fp12_t  f_num, g_num;
+	ep2_t T, Q1, Q2, neg_Q,neg_Q2;
+	fp_t npy,npx;
+	// null
+	ep2_null(T);
+	ep2_null(Q1);
+	ep2_null(Q2);	
+	ep2_null(neg_Q);
+	fp12_null(f_num);
+	fp12_null(g_num);
+
+	ep2_new(T);
+	ep2_new(Q1);
+	ep2_new(Q2);
+	ep2_new(neg_Q);
+	fp12_new(f_num);
+	fp12_new(g_num);
+
+
+	sm9_twist_point_neg(neg_Q,Q);
+	fp_neg(npy,P->y);
+	fp_neg(npx,P->x);
+	// b)
+	ep2_copy(T, Q);
+	fp12_set_dig(f_num, 1);
+	// fp2_t x1,y1,m1,m2,m3,z1;
+	
+	for(size_t i = 0; i < strlen(abits); i++)
+	{
+
+		sm9_fp12_sqr_t(f_num, f_num);
+		eval_g_tangent_and_ep2_dbl_projc_c(g_num,T,P,npy);
+		sm9_fp12_mul_sparse(f_num,f_num,g_num);	
+
+
+		if (abits[i] == '1'){
+			eval_g_line_and_ep2_add_projc_c(g_num,T,Q,P,npx);
+			sm9_fp12_mul_sparse(f_num,f_num,g_num);
+		}
+		else if(abits[i] == '2'){
+			eval_g_line_and_ep2_add_projc_c(g_num,T,neg_Q,P,npx);
+			sm9_fp12_mul_sparse(f_num,f_num,g_num);
+		}
+	}
+	
+	// d)
+	sm9_ep2_pi(Q1,Q);  // Q1 = pi_q(Q)
+	sm9_ep2_pi(Q2,Q1);  // Q2 = pi_{q^2}(Q), Q2 = -Q2
+	sm9_twist_point_neg(neg_Q2,Q2);
+
+	// e)
+	eval_g_line_and_ep2_add_projc_c(g_num,T,Q1,P,npx);
+	sm9_fp12_mul_sparse(f_num,f_num,g_num);
+	// f)
+	eval_g_line_and_ep2_add_projc_c(g_num,T,neg_Q2,P,npx);
+	sm9_fp12_mul_sparse(r,f_num,g_num);
+	// printf("fast miller:\n");
+	// fp12_print(f_num);
+
+
+	ep2_free(T);
+	ep2_free(Q1);
+	ep2_free(Q2);
+	ep2_free(neg_Q);
+	fp12_free(f_num);	
+	fp12_free(g_num);
+	return ;
+}
+
+void sm9_pairing_c(fp12_t r, const ep2_t Q, const ep_t P){
+	sm9_miller_loop_c(r,Q,P);
+	sm9_pp_pow_bn_t(r,r);
+}

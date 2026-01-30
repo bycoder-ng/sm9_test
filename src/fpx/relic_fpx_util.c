@@ -253,11 +253,11 @@ void fp6_zero(fp6_t a) {
 //	return fp2_is_zero(a[0]) && fp2_is_zero(a[1]) && fp2_is_zero(a[2]);
 //}
 //
-//void fp6_rand(fp6_t a) {
-//	fp2_rand(a[0]);
-//	fp2_rand(a[1]);
-//	fp2_rand(a[2]);
-//}
+void fp6_rand(fp6_t a) {
+	fp2_rand(a[0]);
+	fp2_rand(a[1]);
+	fp2_rand(a[2]);
+}
 //
 void fp6_print(fp6_t a) {
 	fp2_print(a[0]);
@@ -426,11 +426,11 @@ void fp12_copy(fp12_t c, fp12_t a) {
 //	return (fp6_is_zero(a[0]) && fp6_is_zero(a[1]));
 //}
 //
-//void fp12_rand(fp12_t a) {
-//	fp6_rand(a[0]);
-//	fp6_rand(a[1]);
-//}
-//
+void fp12_rand(fp12_t a) {
+	fp6_rand(a[0]);
+	fp6_rand(a[1]);
+}
+
 void fp12_print(fp12_t a) {
 	fp6_print(a[0]);
 	fp6_print(a[1]);
